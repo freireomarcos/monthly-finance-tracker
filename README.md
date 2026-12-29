@@ -83,7 +83,13 @@ The Angular tests run with `npm test` inside `src/frontend/MonthlyFinance.Spa`. 
 
 ## Publishing (IIS)
 
-`scripts/iis-setup.ps1` creates the application pools and apps (PowerShell as Administrator). The API is published with `dotnet publish` and the SPA with `src/frontend/MonthlyFinance.Spa/publish.ps1`. Apply new migrations before publishing the API, and keep the production settings in `appsettings.Production.json` (not versioned).
+`scripts/iis-setup.ps1` creates the application pools and apps once (PowerShell as Administrator). After that, every deploy is a single command, which publishes backend and frontend together:
+
+```
+./scripts/publish-all.ps1
+```
+
+It runs the tests, applies the migrations, publishes the API (using `app_offline.htm` during the swap), builds and publishes the SPA keeping its `config.json`, and checks the API health endpoint. It needs `publish/Api/appsettings.Production.json` (not versioned).
 
 ## Notes
 
