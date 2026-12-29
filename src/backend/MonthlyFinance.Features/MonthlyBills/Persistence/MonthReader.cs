@@ -49,7 +49,7 @@ public class MonthReader : IMonthReader
     public async Task<MonthDetailDto?> GetAsync(Guid userId, DateOnly competence, DateOnly? latest, CancellationToken ct)
     {
         const string sql = """
-            SELECT b.Id, b.UserBillId, u.Name, u.BillCategoryId, c.Name AS BillCategoryName, b.PlannedAmount, pb.PlannedAmount AS PreviousPlannedAmount, b.Notes, u.Notes AS UserBillNotes, u.DueDay, c.IsInvestment, u.Institution, u.RateText
+            SELECT b.Id, b.UserBillId, u.Name, u.BillCategoryId, c.Name AS BillCategoryName, b.PlannedAmount, pb.PlannedAmount AS PreviousPlannedAmount, b.Notes, u.Notes AS UserBillNotes, u.DueDay, c.IsInvestment, u.Institution, u.RateText, u.IsOneOff
             FROM MonthlyBills b
             JOIN UserBills u ON u.Id = b.UserBillId
             JOIN BillCategories c ON c.Id = u.BillCategoryId
@@ -116,7 +116,8 @@ public class MonthReader : IMonthReader
             row.IsInvestment,
             row.Institution,
             row.RateText,
-            withdrawals.Select(w => new WithdrawalDto(w.Id, w.Amount, w.Date, w.Notes)).ToList());
+            withdrawals.Select(w => new WithdrawalDto(w.Id, w.Amount, w.Date, w.Notes)).ToList(),
+            row.IsOneOff);
     }
 
     private sealed class BillLine
@@ -148,6 +149,7 @@ public class MonthReader : IMonthReader
         public bool IsInvestment { get; set; }
         public string? Institution { get; set; }
         public string? RateText { get; set; }
+        public bool IsOneOff { get; set; }
     }
 
     private sealed class WithdrawalRow

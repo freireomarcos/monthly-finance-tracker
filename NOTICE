@@ -1,0 +1,27 @@
+Controle Financeiro Mensal - third-party notices
+
+This product includes third-party components. Each one remains under its own
+license, which allows commercial use and redistribution with this notice,
+except where noted below.
+
+Fonts (SIL Open Font License 1.1)
+- Inter, by The Inter Project Authors
+  (license text: src/backend/MonthlyFinance.Integrations/Assets/Fonts/Inter-LICENSE.txt)
+
+Libraries (MIT License)
+- PDFsharp / MigraDoc (PdfSharp.MigraDoc.Standard)
+- System.Drawing.Common
+- Microsoft .NET, ASP.NET Core, Entity Framework Core
+- Angular, Angular CDK
+
+Libraries (Apache License 2.0)
+- Dapper
+- FluentValidation
+- Google.Apis.Auth
+- RxJS
+- Apache ECharts
+
+Libraries under their own terms
+- PrimeNG 22 (PrimeUI License). The free Community tier covers individuals and
+  non-commercial open source projects and requires a license key, which is not
+  part of this repository. See https://primeui.dev/licenses

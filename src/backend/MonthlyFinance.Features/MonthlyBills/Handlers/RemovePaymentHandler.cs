@@ -6,12 +6,10 @@ namespace MonthlyFinance.Features.MonthlyBills;
 public class RemovePaymentHandler
 {
     private readonly IMonthlyBillRepository _bills;
-    private readonly MonthGuard _guard;
 
-    public RemovePaymentHandler(IMonthlyBillRepository bills, MonthGuard guard)
+    public RemovePaymentHandler(IMonthlyBillRepository bills)
     {
         _bills = bills;
-        _guard = guard;
     }
 
     public async Task<Result> Handle(Guid userId, Guid paymentId, CancellationToken ct)
@@ -21,12 +19,6 @@ public class RemovePaymentHandler
         if (payment is null || bill is null)
         {
             return Result.Fail(CommonMessages.NotFound);
-        }
-
-        var editable = await _guard.EnsureEditableAsync(userId, bill.Competence, ct);
-        if (editable.IsFailure)
-        {
-            return editable;
         }
 
         _bills.RemovePayment(payment);

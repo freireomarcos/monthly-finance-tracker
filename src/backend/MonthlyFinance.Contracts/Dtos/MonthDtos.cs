@@ -36,7 +36,8 @@ public sealed record MonthBillDto(
     bool IsInvestment = false,
     string? Institution = null,
     string? RateText = null,
-    IReadOnlyList<WithdrawalDto>? Withdrawals = null);
+    IReadOnlyList<WithdrawalDto>? Withdrawals = null,
+    bool IsOneOff = false);
 
 public sealed record WithdrawalDto(Guid Id, decimal Amount, DateOnly Date, string? Notes);
 
@@ -50,6 +51,8 @@ public sealed record MonthDetailDto(
     IReadOnlyList<IncomeDto> Incomes);
 
 public sealed record AddMonthlyBillRequest(Guid UserBillId, decimal PlannedAmount);
+
+public sealed record AddOneOffBillRequest(string Name, int BillCategoryId, decimal PlannedAmount, int? DueDay, string? Notes);
 
 public sealed record UpdateMonthlyBillRequest(decimal PlannedAmount, string? Notes);
 

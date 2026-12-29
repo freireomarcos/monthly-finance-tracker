@@ -16,7 +16,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229132125_AddInvestments";
+    public override string LastMigrationId => "20261229173136_AddOneOffBills";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -593,6 +593,9 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(100)");
 
                 b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsOneOff")
                     .HasColumnType("bit");
 
                 b.Property<string>("Name")

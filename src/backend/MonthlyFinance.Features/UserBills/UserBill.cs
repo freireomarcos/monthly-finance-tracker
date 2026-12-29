@@ -13,4 +13,5 @@ public class UserBill
     public string? Institution { get; set; }
     public string? RateText { get; set; }
     public bool IsActive { get; set; }
+    public bool IsOneOff { get; set; }
 }

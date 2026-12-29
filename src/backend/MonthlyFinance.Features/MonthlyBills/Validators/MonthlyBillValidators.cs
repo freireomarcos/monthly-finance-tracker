@@ -12,6 +12,18 @@ public class AddMonthlyBillRequestValidator : AbstractValidator<AddMonthlyBillRe
     }
 }
 
+public class AddOneOffBillRequestValidator : AbstractValidator<AddOneOffBillRequest>
+{
+    public AddOneOffBillRequestValidator()
+    {
+        RuleFor(r => r.Name).NotEmpty().WithMessage("Informe o nome da conta.").MaximumLength(100).WithMessage("O nome deve ter até 100 caracteres.");
+        RuleFor(r => r.BillCategoryId).GreaterThan(0).WithMessage("Informe a categoria.");
+        RuleFor(r => r.PlannedAmount).GreaterThanOrEqualTo(0).WithMessage("O valor previsto não pode ser negativo.");
+        RuleFor(r => r.DueDay).InclusiveBetween(1, 31).When(r => r.DueDay is not null).WithMessage("O dia de vencimento deve estar entre 1 e 31.");
+        RuleFor(r => r.Notes).MaximumLength(500).WithMessage("A observação deve ter até 500 caracteres.");
+    }
+}
+
 public class UpdateMonthlyBillRequestValidator : AbstractValidator<UpdateMonthlyBillRequest>
 {
     public UpdateMonthlyBillRequestValidator()

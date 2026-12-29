@@ -87,7 +87,7 @@ public class MonthHandlersTests
     public async Task Register_payment_in_latest_month_succeeds_and_changes_status()
     {
         var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
-        var handler = new RegisterPaymentHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
 
         var result = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(40m, new DateOnly(2027, 1, 5), 1, null), CancellationToken.None);
 
@@ -96,25 +96,24 @@ public class MonthHandlersTests
     }
 
     [Fact]
-    public async Task Register_payment_in_previous_month_is_blocked()
+    public async Task Register_payment_in_previous_month_is_allowed()
     {
         var userBill = _store.AddUserBill(User, "Internet", 100m);
         var old = _store.AddMonthlyBill(userBill, Dec, 100m);
         _store.AddMonthlyBill(userBill, Jan, 100m);
-        var handler = new RegisterPaymentHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
 
-        var result = await handler.Handle(User, old.Id, new RegisterPaymentRequest(40m, Jan, 1, null), CancellationToken.None);
+        var result = await handler.Handle(User, old.Id, new RegisterPaymentRequest(40m, Dec, 1, null), CancellationToken.None);
 
-        Assert.True(result.IsFailure);
-        Assert.Equal(CompetenceRules.NotEditableMessage, result.Errors[0].Message);
-        Assert.Empty(old.Payments);
+        Assert.True(result.IsSuccess);
+        Assert.Single(old.Payments);
     }
 
     [Fact]
     public async Task Register_payment_rejects_invalid_amount()
     {
         var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
-        var handler = new RegisterPaymentHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
 
         var result = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(0m, Dec, 1, null), CancellationToken.None);
 
@@ -126,7 +125,7 @@ public class MonthHandlersTests
     public async Task Register_payment_rejects_inactive_or_unknown_method()
     {
         var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
-        var handler = new RegisterPaymentHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
 
         var inactive = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(10m, Dec, FakeCatalogReadPort.InactiveMethod, null), CancellationToken.None);
         var unknown = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(10m, Dec, 777, null), CancellationToken.None);
@@ -140,7 +139,7 @@ public class MonthHandlersTests
     public async Task Another_users_bill_is_not_found()
     {
         var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
-        var handler = new RegisterPaymentHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
 
         var result = await handler.Handle(Other, bill.Id, new RegisterPaymentRequest(10m, Dec, 1, null), CancellationToken.None);
 

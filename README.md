@@ -15,6 +15,7 @@ The interface is in Brazilian Portuguese and the currency is BRL.
 - History, charts and a category report.
 - Month board with drag and drop: drop a bill on Paid or Partial to open its payment drawer.
 - Investments: contributions are bills in an investment category (paying is the contribution), withdrawals are recorded on the month, and the total invested, by institution, rate of income invested and cumulative total show up in a dedicated page, charts and history. No yield or CDI calculation.
+- Monthly PDF summary ("Exportar PDF" on the month screen): header, income, bills, investments and balance KPIs, where the income goes, bills by category and a detail page. Generated on the server with PDFsharp/MigraDoc.
 - Admin area to manage categories, payment methods and bill templates.
 - Roles `User` and `Administrator`.
 

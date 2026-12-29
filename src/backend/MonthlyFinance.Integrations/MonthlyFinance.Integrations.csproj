@@ -9,5 +9,16 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
+    <PackageReference Include="PdfSharp.MigraDoc.Standard" Version="1.51.15" />
+    <PackageReference Include="System.Drawing.Common" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Fonts\Inter-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Fonts\Inter-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Fonts\Inter-Italic.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets\Fonts\Inter-BoldItalic.ttf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MonthlyFinance.Tests" />
   </ItemGroup>
 </Project>

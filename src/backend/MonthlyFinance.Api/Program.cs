@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using MonthlyFinance.Api;
@@ -6,8 +7,13 @@ using MonthlyFinance.Api.Extensions;
 using MonthlyFinance.Api.Security;
 using MonthlyFinance.Features;
 using MonthlyFinance.Integrations;
+using MonthlyFinance.Integrations.Documents;
 using Microsoft.AspNetCore.Mvc.Authorization;
+using PdfSharp.Fonts;
 using Serilog;
+
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+GlobalFontSettings.FontResolver = new InterFontResolver();
 
 var defaultCulture = new CultureInfo("pt-BR");
 CultureInfo.DefaultThreadCurrentCulture = defaultCulture;

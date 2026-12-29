@@ -103,7 +103,7 @@ import { FormsModule } from '@angular/forms';
         <app-alert kind="error">{{ message }}</app-alert>
       }
       @if (!editable()) {
-        <app-alert kind="info">Mês anterior: somente leitura.</app-alert>
+        <app-alert kind="info">Mês anterior: só é possível registrar ou desfazer pagamentos.</app-alert>
       }
 
       <dl class="summary">
@@ -161,7 +161,7 @@ import { FormsModule } from '@angular/forms';
               <td>{{ payment.paymentMethodName }}</td>
               <td class="num">{{ payment.amount | currency: 'BRL' }}</td>
               <td class="num">
-                @if (editable()) {
+                @if (payable()) {
                   <button pButton variant="text" severity="secondary" appIconBtn type="button" class="undo" pTooltip="Desfazer este pagamento" aria-label="Desfazer este pagamento" [disabled]="busy()" (click)="removePayment(payment.id)"><app-icon name="undo" /></button>
                 }
               </td>
@@ -170,7 +170,7 @@ import { FormsModule } from '@angular/forms';
         </p-table>
       }
 
-      @if (editable()) {
+      @if (payable()) {
         <h3 class="drawer-subtitle">{{ bill().isInvestment ? 'Registrar aporte' : 'Marcar como pago' }}</h3>
         <p class="drawer-ajuda">A data pode ser fora do mês: a conta continua na competência dela.</p>
         <div class="row2">
@@ -217,7 +217,7 @@ import { FormsModule } from '@angular/forms';
           </div>
           <app-field label="Observação"><input pInputText type="text" maxlength="500" [value]="withdrawalNotes()" (input)="withdrawalNotes.set($any($event.target).value)" /></app-field>
           <div class="actions">
-            <button pButton variant="outlined" severity="secondary" type="button" [disabled]="busy() || !withdrawalValid()" (click)="registerWithdrawal()">Registrar resgate</button>
+            <button pButton variant="outlined" type="button" [disabled]="busy() || !withdrawalValid()" (click)="registerWithdrawal()">Registrar resgate</button>
           </div>
         }
       }
@@ -242,6 +242,7 @@ export class BillPaymentsDrawer implements OnInit {
 
   readonly bill = input.required<MonthBill>();
   readonly editable = input.required<boolean>();
+  readonly payable = input(true);
   readonly incomePlanned = input.required<number>();
   readonly payMode = input<'full' | 'empty'>('full');
   readonly focus = input<'payment' | 'planned' | null>(null);

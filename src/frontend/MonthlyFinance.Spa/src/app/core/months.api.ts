@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ConfigService } from './config.service';
-import { CategoryReportLine, MonthDetail, MonthSummary, PaymentRequest } from './models';
+import { CategoryReportLine, MonthDetail, MonthSummary, OneOffBillRequest, PaymentRequest } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class MonthsApi {
@@ -29,12 +29,20 @@ export class MonthsApi {
     return this.http.post<void>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/bills`), { userBillId, plannedAmount });
   }
 
+  addOneOffBill(competence: string, request: OneOffBillRequest): Observable<void> {
+    return this.http.post<void>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/one-off-bills`), request);
+  }
+
   updateBill(id: string, plannedAmount: number, notes: string | null): Observable<void> {
     return this.http.put<void>(this.config.apiUrl(`api/monthly-bills/${id}`), { plannedAmount, notes });
   }
 
   removeBill(id: string): Observable<void> {
     return this.http.delete<void>(this.config.apiUrl(`api/monthly-bills/${id}`));
+  }
+
+  report(competence: string): Observable<Blob> {
+    return this.http.get(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/report`), { responseType: 'blob' });
   }
 
   registerPayment(billId: string, request: PaymentRequest): Observable<void> {

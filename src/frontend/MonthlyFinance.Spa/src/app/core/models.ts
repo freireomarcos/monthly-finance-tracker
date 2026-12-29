@@ -83,6 +83,14 @@ export interface UserBillRequest {
   rateText?: string | null;
 }
 
+export interface OneOffBillRequest {
+  name: string;
+  billCategoryId: number;
+  plannedAmount: number;
+  dueDay: number | null;
+  notes: string | null;
+}
+
 export interface MonthTotals {
   planned: number;
   paid: number;
@@ -129,6 +137,7 @@ export interface MonthBill {
   institution: string | null;
   rateText: string | null;
   withdrawals: Withdrawal[];
+  isOneOff: boolean;
 }
 
 export interface Withdrawal {

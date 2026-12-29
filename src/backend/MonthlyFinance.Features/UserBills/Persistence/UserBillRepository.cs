@@ -19,7 +19,7 @@ public class UserBillRepository : IUserBillRepository
 
     public async Task<IReadOnlyList<UserBill>> ListAsync(Guid userId, CancellationToken ct)
     {
-        return await _db.UserBills.AsNoTracking().Where(b => b.UserId == userId).OrderBy(b => b.Name).ToListAsync(ct);
+        return await _db.UserBills.AsNoTracking().Where(b => b.UserId == userId && !b.IsOneOff).OrderBy(b => b.Name).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<UserBill>> ListActiveAsync(Guid userId, CancellationToken ct)

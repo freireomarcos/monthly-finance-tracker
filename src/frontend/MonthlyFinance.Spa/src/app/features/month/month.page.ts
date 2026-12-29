@@ -232,12 +232,6 @@ function columnOf(bill: MonthBill): ColumnKey {
       flex: 1;
     }
 
-    .mp-hint {
-      margin: 0 0 12px;
-      font-size: 13px;
-      color: var(--app-on-surface-variant);
-    }
-
     .mp-board {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -257,11 +251,15 @@ function columnOf(bill: MonthBill): ColumnKey {
     }
 
     .mp-col.cdk-drop-list-receiving {
-      border: 2px dashed var(--app-primary);
+      border: 2px dashed color-mix(in srgb, var(--app-on-surface-variant) 55%, transparent);
+    }
+
+    .mp-col.cdk-drop-list-dragging {
+      border: 2px solid var(--app-primary);
       background: var(--app-primary-container);
     }
 
-    .mp-col.cdk-drop-list-receiving::after {
+    .mp-col.cdk-drop-list-dragging::after {
       content: attr(data-hint);
       padding: 4px;
       text-align: center;
@@ -412,7 +410,8 @@ function columnOf(bill: MonthBill): ColumnKey {
       @if (months().length > 0) {
         <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Mês anterior" aria-label="Mês anterior" [disabled]="!hasOlder()" (click)="go(1)"><app-icon name="chevron-left" /></button>
         <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Próximo mês" aria-label="Próximo mês" [disabled]="!hasNewer()" (click)="go(-1)"><app-icon name="chevron" /></button>
-        <button pButton variant="outlined" severity="secondary" type="button" [disabled]="!isLatest()" (click)="openMonthOpen.set(true)">Virar mês</button>
+        <button pButton variant="outlined" type="button" [disabled]="exporting()" pTooltip="Baixa o resumo do mês em PDF" (click)="exportPdf()"><app-icon name="file" />Exportar PDF</button>
+        <button pButton variant="outlined" type="button" [disabled]="!isLatest()" (click)="openMonthOpen.set(true)">Virar mês</button>
       }
     </app-page-bar>
 
@@ -436,7 +435,7 @@ function columnOf(bill: MonthBill): ColumnKey {
 
     @if (detail(); as month) {
       @if (!month.isEditable) {
-        <app-alert kind="info">Mês anterior: somente leitura. Para registrar pagamentos, volte ao mês atual.</app-alert>
+        <app-alert kind="info">Mês anterior: só é possível registrar pagamentos (parcial ou total) das contas em aberto.</app-alert>
       }
 
       <section class="mp-summary" aria-label="Resumo do mês">
@@ -491,45 +490,49 @@ function columnOf(bill: MonthBill): ColumnKey {
         <app-select [compact]="true" label="Categoria" [options]="categoryOptions()" [value]="categoryFilter()" (valueChange)="setCategory($event)" />
         <span class="mp-spacer"></span>
         @if (month.isEditable) {
-          <button pButton variant="outlined" severity="secondary" type="button" (click)="addBillOpen.set(true)"><app-icon name="plus" />Conta</button>
+          <button pButton variant="text" severity="secondary" appIconBtn type="button" aria-label="Como pagar" pTooltip="Como pagar: arraste o cartão para Pagas (valor total) ou Parcial (só uma parte), ou use o ícone de check do cartão. Para desfazer, arraste de volta para A pagar." tooltipPosition="left" tooltipStyleClass="hint-tip"><app-icon name="info" [size]="18" /></button>
+          <button pButton variant="outlined" type="button" (click)="addBillOpen.set(true)"><app-icon name="plus" />Conta</button>
         }
       </div>
 
-      @if (month.isEditable) {
-        <p class="mp-hint">Arraste uma conta para <strong>Pagas</strong> para marcar como paga, ou para <strong>Parcial</strong> para pagar só uma parte. Os ícones do cartão fazem o mesmo sem arrastar.</p>
-      }
-
       <div class="mp-board" cdkDropListGroup>
         @for (column of columns(); track column.key) {
-          <section class="mp-col" cdkDropList [cdkDropListData]="column.key" [cdkDropListSortingDisabled]="true" [cdkDropListDisabled]="!month.isEditable" [attr.data-hint]="column.hint" [attr.aria-label]="column.title" (cdkDropListDropped)="dropped($event, column.key)">
+          <section class="mp-col" cdkDropList [cdkDropListData]="column.key" [cdkDropListSortingDisabled]="true" [attr.data-hint]="column.hint" [attr.aria-label]="column.title" (cdkDropListDropped)="dropped($event, column.key)">
             <header class="mp-col-head">
               <h2>{{ column.title }}</h2>
               <span>{{ column.cards.length }} · {{ column.amountLabel }} {{ column.amount | currency: 'BRL' }}</span>
             </header>
             @for (card of column.cards; track card.bill.id) {
-              <article class="mp-card" [class.dragging-disabled]="!month.isEditable" cdkDrag [cdkDragData]="card.bill" [cdkDragDisabled]="!month.isEditable" tabindex="0" (cdkDragStarted)="dragging = true" (cdkDragEnded)="dragEnded()" (click)="cardClicked(card.bill.id)" (keydown.enter)="openDrawer(card.bill.id, null)">
+              <article class="mp-card" [class.dragging-disabled]="!month.isEditable && column.key === 'paid'" cdkDrag [cdkDragData]="card.bill" [cdkDragDisabled]="!month.isEditable && column.key === 'paid'" tabindex="0" (cdkDragStarted)="dragging = true" (cdkDragEnded)="dragEnded()" (click)="cardClicked(card.bill.id)" (keydown.enter)="openDrawer(card.bill.id, null)">
                 <div class="mp-card-row">
                   <strong [pTooltip]="card.bill.userBillNotes ?? ''">{{ card.bill.name }}</strong>
                   <span class="amount">{{ card.bill.plannedAmount | currency: 'BRL' }}</span>
                 </div>
                 <div class="mp-card-sub">
-                  {{ card.bill.isInvestment ? 'Aporte' + (card.bill.institution ? ' · ' + card.bill.institution : '') : card.bill.billCategoryName }}
+                  {{ card.bill.isInvestment ? 'Aporte' + (card.bill.institution ? ' · ' + card.bill.institution : '') : card.bill.billCategoryName }}{{ card.bill.isOneOff ? ' · Avulsa' : '' }}
                   @if (card.variation) {
                     <span class="mp-var" [class.up]="card.variationUp" [class.down]="!card.variationUp" pTooltip="Em relação ao mês anterior">{{ card.variation }}</span>
                   }
                   @if (card.bill.paidAmount > 0 && column.key !== 'paid') {
                     · pago {{ card.bill.paidAmount | currency: 'BRL' }}
+                    @if (card.bill.balance > 0) {
+                      · falta {{ card.bill.balance | currency: 'BRL' }}
+                    }
                   }
                 </div>
                 <div class="mp-card-row">
                   <app-tag [color]="card.tagColor" [text]="card.tagText" />
-                  @if (month.isEditable) {
+                  @if (month.isEditable || column.key !== 'paid') {
                     <span class="mp-card-actions">
-                      <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Editar valor previsto" aria-label="Editar valor previsto" (click)="openDrawer(card.bill.id, 'planned'); $event.stopPropagation()"><app-icon name="edit" /></button>
+                      @if (month.isEditable) {
+                        <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Editar valor previsto" aria-label="Editar valor previsto" (click)="openDrawer(card.bill.id, 'planned'); $event.stopPropagation()"><app-icon name="edit" /></button>
+                      }
                       @if (column.key !== 'paid') {
                         <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Marcar como pago" aria-label="Marcar como pago" (click)="openDrawer(card.bill.id, 'payment'); $event.stopPropagation()"><app-icon name="check" /></button>
                       }
-                      <button pButton variant="text" severity="secondary" appIconBtn type="button" [pTooltip]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0 ? 'Desfaça os pagamentos e resgates para remover do mês' : 'Remover do mês'" aria-label="Remover do mês" [disabled]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0" (click)="billRemoving.set(card.bill); $event.stopPropagation()"><app-icon name="trash" /></button>
+                      @if (month.isEditable) {
+                        <button pButton variant="text" severity="secondary" appIconBtn type="button" [pTooltip]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0 ? 'Desfaça os pagamentos e resgates para remover do mês' : 'Remover do mês'" aria-label="Remover do mês" [disabled]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0" (click)="billRemoving.set(card.bill); $event.stopPropagation()"><app-icon name="trash" /></button>
+                      }
                     </span>
                   }
                 </div>
@@ -565,7 +568,7 @@ function columnOf(bill: MonthBill): ColumnKey {
     }
 
     @if (addBillOpen()) {
-      <app-add-bill-drawer [competence]="selected() ?? ''" [available]="availableBills()" (saved)="addBillSaved()" (closed)="addBillOpen.set(false)" />
+      <app-add-bill-drawer [competence]="selected() ?? ''" [available]="availableBills()" [categories]="catalog()?.categories ?? []" (saved)="addBillSaved()" (closed)="addBillOpen.set(false)" />
     }
 
     @if (openMonthOpen() && latest(); as current) {
@@ -604,6 +607,7 @@ export class MonthPage implements OnInit {
   protected readonly openMonthOpen = signal(false);
   protected readonly onboardingOpen = signal(false);
 
+  protected readonly exporting = signal(false);
   protected readonly category = signal<number | null>(null);
   protected readonly search = signal('');
 
@@ -702,6 +706,29 @@ export class MonthPage implements OnInit {
     }
   }
 
+  protected async exportPdf(): Promise<void> {
+    const competence = this.selected();
+    if (!competence) {
+      return;
+    }
+
+    this.exporting.set(true);
+    try {
+      const file = await firstValueFrom(this.monthsApi.report(competence));
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `resumo-${competence.slice(0, 7)}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      this.toast.show('PDF gerado.');
+    } catch {
+      this.error.set('Não foi possível gerar o PDF do mês.');
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
   protected async go(step: number): Promise<void> {
     const target = this.months()[this.index() + step];
     if (target) {
@@ -733,7 +760,7 @@ export class MonthPage implements OnInit {
   protected dropped(event: CdkDragDrop<ColumnKey, ColumnKey, MonthBill>, target: ColumnKey): void {
     const bill = event.item.data;
     const from = columnOf(bill);
-    if (from === target) {
+    if (from === target || (target === 'pending' && !this.detail()?.isEditable)) {
       return;
     }
 
