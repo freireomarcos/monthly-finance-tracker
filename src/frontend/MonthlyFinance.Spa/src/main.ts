@@ -1,6 +1,7 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { buildAppConfig } from './app/app.config';
 import { App } from './app/app';
+import { clearStaleChunkFlag } from './app/core/stale-chunk';
 
 async function readPrimeLicense(): Promise<string | undefined> {
   try {
@@ -13,4 +14,5 @@ async function readPrimeLicense(): Promise<string | undefined> {
 
 readPrimeLicense()
   .then((license) => bootstrapApplication(App, buildAppConfig(license)))
+  .then(() => clearStaleChunkFlag())
   .catch((err) => console.error(err));
