@@ -168,3 +168,33 @@ export interface PaymentRequest {
   paymentMethodId: number;
   notes: string | null;
 }
+
+export interface InvestmentLine {
+  userBillId: string;
+  name: string;
+  institution: string | null;
+  rateText: string | null;
+  isActive: boolean;
+  contributed: number;
+  withdrawn: number;
+  total: number;
+  lastContribution: string | null;
+}
+
+export interface InstitutionTotal {
+  institution: string;
+  total: number;
+}
+
+export interface InvestmentSummary {
+  competence: string | null;
+  total: number;
+  contributed: number;
+  withdrawn: number;
+  contributedThisMonth: number;
+  contributedThisYear: number;
+  monthlyAverage: number;
+  incomeSharePercent: number | null;
+  investments: InvestmentLine[];
+  byInstitution: InstitutionTotal[];
+}

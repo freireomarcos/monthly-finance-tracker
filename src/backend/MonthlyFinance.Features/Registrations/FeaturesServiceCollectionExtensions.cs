@@ -2,6 +2,7 @@ using MonthlyFinance.Features.Auth;
 using MonthlyFinance.Features.Registrations;
 using MonthlyFinance.Features.Catalog;
 using MonthlyFinance.Features.Incomes;
+using MonthlyFinance.Features.Investments;
 using MonthlyFinance.Features.MonthlyBills;
 using MonthlyFinance.Features.Reports;
 using MonthlyFinance.Features.UserBills;
@@ -25,6 +26,7 @@ public static class FeaturesServiceCollectionExtensions
         services.AddMonthlyBillsFeature();
         services.AddIncomesFeature();
         services.AddReportsFeature();
+        services.AddInvestmentsFeature();
 
         return services;
     }
