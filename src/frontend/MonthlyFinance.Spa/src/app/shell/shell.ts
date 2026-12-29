@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Avatar } from 'primeng/avatar';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
@@ -50,6 +49,7 @@ export const SPA_VERSION = '1.0.0';
     }
 
     .shell-nav > * {
+      flex: none;
       min-width: 0;
     }
 
@@ -121,15 +121,12 @@ export const SPA_VERSION = '1.0.0';
       line-height: 14px;
     }
 
-    .shell-links,
-    .shell-sub {
+    .shell-links {
       display: grid;
       gap: 2px;
     }
 
-    .shell-links a,
-    .shell-sub a,
-    .shell-group-head {
+    .shell-links a {
       display: flex;
       align-items: center;
       gap: 12px;
@@ -137,36 +134,30 @@ export const SPA_VERSION = '1.0.0';
       width: 100%;
       min-height: 38px;
       padding: 0 12px;
-      border: 0;
       border-radius: 6px;
-      background: none;
       color: #c9d1de;
-      font: inherit;
       font-size: 13px;
       font-weight: 500;
-      text-align: left;
       text-decoration: none;
-      cursor: pointer;
     }
 
-    .shell-links a app-icon,
-    .shell-group-head app-icon:first-child {
+    .shell-links a.plain {
+      min-height: 34px;
+      padding-left: 42px;
+      font-size: 12.5px;
+      font-weight: 400;
+    }
+
+    .shell-links a app-icon {
       color: #9aa5b8;
     }
 
-    .shell-group-head span {
-      flex: 1;
-    }
-
-    .shell-links a:hover,
-    .shell-sub a:hover,
-    .shell-group-head:hover {
+    .shell-links a:hover {
       background: rgba(255, 255, 255, 0.06);
       color: #ffffff;
     }
 
-    .shell-links a.active,
-    .shell-sub a.active {
+    .shell-links a.active {
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
     }
@@ -175,16 +166,14 @@ export const SPA_VERSION = '1.0.0';
       color: #ffffff;
     }
 
-    .shell-sub {
-      margin: 2px 0 4px 21px;
-      padding-left: 8px;
-      border-left: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .shell-sub a {
-      min-height: 34px;
-      font-size: 12.5px;
-      font-weight: 400;
+    .shell-section {
+      margin: 14px 0 4px;
+      padding: 0 12px;
+      color: #7c8799;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .shell-footer {
@@ -222,15 +211,5 @@ export class Shell {
   protected readonly spaVersion = SPA_VERSION;
   protected readonly roles = Roles;
   protected readonly sections = MANAGEMENT_SECTIONS;
-  private readonly router = inject(Router);
-  protected readonly managementOpen = signal(location.pathname.includes('/management'));
-  constructor() {
-    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe((event) => {
-      if (event.urlAfterRedirects.startsWith('/management')) {
-        this.managementOpen.set(true);
-      }
-    });
-  }
-
   protected readonly initial = computed(() => (this.auth.user()?.name ?? '?').trim().charAt(0).toUpperCase() || '?');
 }

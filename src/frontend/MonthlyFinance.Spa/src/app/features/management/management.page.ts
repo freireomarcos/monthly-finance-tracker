@@ -64,7 +64,7 @@ const VIEWS: Record<string, SectionView> = {
     }
   `,
   template: `
-    <app-page-bar heading="Cadastros" [subtitle]="label()" />
+    <app-page-bar heading="Administração" [subtitle]="label()" />
 
     @if (error(); as message) {
       <app-alert kind="error">{{ message }}</app-alert>

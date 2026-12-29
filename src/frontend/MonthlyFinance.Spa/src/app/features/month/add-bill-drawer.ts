@@ -23,7 +23,7 @@ import { InputText } from 'primeng/inputtext';
         <app-alert kind="error">{{ message }}</app-alert>
       }
       @if (available().length === 0) {
-        <app-alert kind="info">Todas as contas ativas já estão neste mês. Cadastre outra em Minhas contas.</app-alert>
+        <app-alert kind="info">Todas as contas ativas já estão neste mês. Cadastre outra em Contas recorrentes.</app-alert>
       } @else {
         <app-select label="Conta *" [options]="options()" [value]="billId()" (valueChange)="pick($event)" />
         <app-field label="Valor previsto (R$) *"><input pInputText type="text" inputmode="decimal" appMoney [value]="planned()" (input)="planned.set($any($event.target).value)" /></app-field>

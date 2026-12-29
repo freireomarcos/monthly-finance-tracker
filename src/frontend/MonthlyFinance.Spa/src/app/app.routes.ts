@@ -38,13 +38,13 @@ export const routes: Routes = [
       },
       {
         path: 'bills',
-        title: 'Minhas contas',
+        title: 'Contas recorrentes',
         loadComponent: () => import('./features/bills/bills.page').then((m) => m.BillsPage)
       },
       { path: 'management', pathMatch: 'full', redirectTo: 'management/categories' },
       {
         path: 'management/:slug',
-        title: 'Cadastros',
+        title: 'Administração',
         canActivate: [roleGuard(Roles.Administrator)],
         loadComponent: () => import('./features/management/management.page').then((m) => m.ManagementPage)
       },

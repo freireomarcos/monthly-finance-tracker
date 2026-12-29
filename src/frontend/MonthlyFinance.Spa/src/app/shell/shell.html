@@ -17,28 +17,22 @@
 
     <nav class="shell-links" aria-label="Principal">
       <a routerLink="/month" routerLinkActive="active"><app-icon name="overview" [menu]="true" [size]="18" /><span>Controle mensal</span></a>
+
+      <p class="shell-section">Acompanhar</p>
       <a routerLink="/history" routerLinkActive="active"><app-icon name="metrics" [menu]="true" [size]="18" /><span>Histórico</span></a>
       <a routerLink="/charts" routerLinkActive="active"><app-icon name="trend" [menu]="true" [size]="18" /><span>Gráficos</span></a>
       <a routerLink="/investments" routerLinkActive="active"><app-icon name="investments" [menu]="true" [size]="18" /><span>Investimentos</span></a>
-      <a routerLink="/bills" routerLinkActive="active"><app-icon name="wallet" [menu]="true" [size]="18" /><span>Minhas contas</span></a>
-    </nav>
 
-    @if (auth.hasRole(roles.Administrator)) {
-      <div class="shell-group">
-        <button type="button" class="shell-group-head" [attr.aria-expanded]="managementOpen()" (click)="managementOpen.set(!managementOpen())">
-          <app-icon name="settings" [menu]="true" [size]="18" />
-          <span>Cadastros</span>
-          <app-icon [name]="managementOpen() ? 'chevron-up' : 'chevron-down'" [size]="16" />
-        </button>
-        @if (managementOpen()) {
-          <nav class="shell-sub" aria-label="Cadastros">
-            @for (section of sections; track section.slug) {
-              <a [routerLink]="['/management', section.slug]" routerLinkActive="active">{{ section.label }}</a>
-            }
-          </nav>
+      <p class="shell-section">Cadastros</p>
+      <a routerLink="/bills" routerLinkActive="active"><app-icon name="wallet" [menu]="true" [size]="18" /><span>Contas recorrentes</span></a>
+
+      @if (auth.hasRole(roles.Administrator)) {
+        <p class="shell-section">Administração</p>
+        @for (section of sections; track section.slug) {
+          <a class="plain" [routerLink]="['/management', section.slug]" routerLinkActive="active"><span>{{ section.label }}</span></a>
         }
-      </div>
-    }
+      }
+    </nav>
 
     <div class="shell-footer">
       <div class="shell-actions">

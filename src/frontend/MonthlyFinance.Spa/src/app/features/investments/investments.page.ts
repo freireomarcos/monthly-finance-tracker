@@ -127,8 +127,8 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
     } @else if (summary(); as data) {
       @if (data.investments.length === 0) {
         <app-empty-state>
-          Nenhuma conta de investimento ainda. Crie uma conta na categoria Investimentos para começar a registrar aportes.
-          <a empty-action pButton routerLink="/bills">Ir para Minhas contas</a>
+          Nenhuma conta de investimento ainda. Crie uma conta recorrente na categoria Investimentos para começar a registrar aportes.
+          <a empty-action pButton routerLink="/bills">Ir para Contas recorrentes</a>
         </app-empty-state>
       } @else {
         <section class="summary" aria-label="Resumo dos investimentos">
