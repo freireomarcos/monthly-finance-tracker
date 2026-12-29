@@ -14,6 +14,7 @@ The interface is in Brazilian Portuguese and the currency is BRL.
 - Opening a new month clones the previous one (active bills, planned amounts and unreceived incomes).
 - History, charts and a category report.
 - Month board with drag and drop: drop a bill on Paid or Partial to open its payment drawer.
+- Investments: contributions are bills in an investment category (paying is the contribution), withdrawals are recorded on the month, and the total invested, by institution, rate of income invested and cumulative total show up in a dedicated page, charts and history. No yield or CDI calculation.
 - Admin area to manage categories, payment methods and bill templates.
 - Roles `User` and `Administrator`.
 
