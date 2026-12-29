@@ -115,7 +115,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
   `,
   template: `
     <app-page-bar heading="Investimentos" subtitle="Quanto você já investiu e onde">
-      <button pButton variant="outlined" severity="secondary" type="button" [disabled]="!canWithdraw()" (click)="withdrawalOpen.set(true)"><app-icon name="undo" />Registrar resgate</button>
+      <button pButton variant="outlined" type="button" [disabled]="!canWithdraw()" (click)="withdrawalOpen.set(true)"><app-icon name="undo" />Registrar resgate</button>
     </app-page-bar>
 
     @if (error(); as message) {

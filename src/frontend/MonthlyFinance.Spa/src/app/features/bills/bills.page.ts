@@ -98,7 +98,7 @@ import { Icon } from '../../shared/icon';
   `,
   template: `
     <app-page-bar heading="Contas recorrentes" subtitle="Contas que entram automaticamente em cada mês novo">
-      <button pButton variant="outlined" severity="secondary" type="button" (click)="templatesOpen.set(true)"><app-icon name="plus" />Adicionar de sugestões</button>
+      <button pButton variant="outlined" type="button" (click)="templatesOpen.set(true)"><app-icon name="plus" />Adicionar de sugestões</button>
       <button pButton type="button" (click)="editing.set('new')"><app-icon name="plus" />Nova conta</button>
     </app-page-bar>
 

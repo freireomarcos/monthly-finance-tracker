@@ -92,7 +92,7 @@ interface OwnBill {
         <app-select label="Categoria" [options]="categoryOptions()" [value]="ownCategory()" (valueChange)="ownCategory.set($event)" />
         <app-field label="Valor (R$)"><input pInputText type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="ownAmount()" (input)="ownAmount.set($any($event.target).value)" /></app-field>
       </div>
-      <button pButton variant="outlined" severity="secondary" type="button" [disabled]="!ownValid()" (click)="addOwn()">Adicionar à lista</button>
+      <button pButton variant="outlined" type="button" [disabled]="!ownValid()" (click)="addOwn()">Adicionar à lista</button>
 
       @if (canJoinMonth()) {
         <hr class="drawer-section" />

@@ -73,7 +73,7 @@ const VIEWS: Record<string, SectionView> = {
     @if (catalog() && view(); as current) {
       <app-section-card [heading]="label()" [count]="rows().length">
         <ng-container card-actions>
-          <button pButton variant="outlined" severity="secondary" type="button" (click)="edit(null)"><app-icon name="plus" />{{ current.newLabel }}</button>
+          <button pButton variant="outlined" type="button" (click)="edit(null)"><app-icon name="plus" />{{ current.newLabel }}</button>
         </ng-container>
         <p-table [value]="rows()">
           <ng-template #header>
