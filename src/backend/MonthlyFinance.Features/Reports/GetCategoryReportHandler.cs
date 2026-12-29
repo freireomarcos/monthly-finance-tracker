@@ -23,14 +23,15 @@ public class GetCategoryReportHandler
         }
 
         var lines = detail.Bills
-            .GroupBy(b => new { b.BillCategoryId, b.BillCategoryName })
+            .GroupBy(b => new { b.BillCategoryId, b.BillCategoryName, b.IsInvestment })
             .Select(g => new CategoryReportLineDto(
                 g.Key.BillCategoryId,
                 g.Key.BillCategoryName,
                 g.Sum(b => b.PlannedAmount),
                 g.Sum(b => b.PaidAmount),
                 g.Sum(b => b.Balance),
-                g.Sum(b => b.Surplus)))
+                g.Sum(b => b.Surplus),
+                g.Key.IsInvestment))
             .ToList();
         return Result<IReadOnlyList<CategoryReportLineDto>>.Ok(lines);
     }

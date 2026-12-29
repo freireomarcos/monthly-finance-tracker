@@ -44,6 +44,8 @@ public class CreateUserBillHandler
             DefaultAmount = request.DefaultAmount,
             Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
             DueDay = request.DueDay,
+            Institution = string.IsNullOrWhiteSpace(request.Institution) ? null : request.Institution.Trim(),
+            RateText = string.IsNullOrWhiteSpace(request.RateText) ? null : request.RateText.Trim(),
             IsActive = true
         };
         _userBills.AddRange(new[] { bill });

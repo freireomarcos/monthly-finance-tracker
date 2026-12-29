@@ -14,7 +14,8 @@ public static class CatalogSeed
         new() { Id = 8, Name = "Educação", SortOrder = 8 },
         new() { Id = 9, Name = "Empresa", SortOrder = 9 },
         new() { Id = 10, Name = "Outros", SortOrder = 10 },
-        new() { Id = 11, Name = "Dia a dia", SortOrder = 0 }
+        new() { Id = 11, Name = "Dia a dia", SortOrder = 0 },
+        new() { Id = 13, Name = "Investimentos", SortOrder = 12, IsInvestment = true }
     };
 
     public static readonly PaymentMethod[] PaymentMethods =

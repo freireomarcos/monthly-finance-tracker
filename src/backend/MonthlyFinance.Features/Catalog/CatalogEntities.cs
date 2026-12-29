@@ -6,6 +6,7 @@ public class BillCategory
     public string Name { get; set; } = string.Empty;
     public int SortOrder { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsInvestment { get; set; }
 }
 
 public class PaymentMethod

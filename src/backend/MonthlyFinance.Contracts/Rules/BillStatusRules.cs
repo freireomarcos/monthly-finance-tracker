@@ -7,12 +7,12 @@ public static class BillStatusRules
         return Math.Max(0m, planned - paid);
     }
 
-    public static decimal Surplus(decimal planned, decimal paid)
+    public static decimal Surplus(decimal planned, decimal paid, bool isInvestment = false)
     {
-        return Math.Max(0m, paid - planned);
+        return isInvestment ? 0m : Math.Max(0m, paid - planned);
     }
 
-    public static BillStatus StatusOf(decimal planned, decimal paid)
+    public static BillStatus StatusOf(decimal planned, decimal paid, bool isInvestment = false)
     {
         if (paid <= 0m)
         {
@@ -24,6 +24,6 @@ public static class BillStatusRules
             return BillStatus.Partial;
         }
 
-        return Surplus(planned, paid) > 0m ? BillStatus.PaidWithInterest : BillStatus.Paid;
+        return Surplus(planned, paid, isInvestment) > 0m ? BillStatus.PaidWithInterest : BillStatus.Paid;
     }
 }

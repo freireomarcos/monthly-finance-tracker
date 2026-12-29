@@ -10,5 +10,7 @@ public class UserBill
     public decimal DefaultAmount { get; set; }
     public string? Notes { get; set; }
     public int? DueDay { get; set; }
+    public string? Institution { get; set; }
+    public string? RateText { get; set; }
     public bool IsActive { get; set; }
 }

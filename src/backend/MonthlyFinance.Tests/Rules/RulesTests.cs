@@ -90,4 +90,31 @@ public class MonthTotalsTests
 
         Assert.Equal(0m, totals.Projected);
     }
+
+    [Fact]
+    public void Compute_separates_investments_from_bills()
+    {
+        var bills = new[] { new BillAmounts(1000m, 400m), new BillAmounts(500m, 500m, true), new BillAmounts(200m, 300m, true) };
+        var incomes = new[] { new IncomeAmount(3000m) };
+
+        var totals = MonthTotals.Compute(bills, incomes, 150m);
+
+        Assert.Equal(1000m, totals.Planned);
+        Assert.Equal(400m, totals.Paid);
+        Assert.Equal(600m, totals.Due);
+        Assert.Equal(0m, totals.Surplus);
+        Assert.Equal(700m, totals.InvestmentPlanned);
+        Assert.Equal(800m, totals.Invested);
+        Assert.Equal(150m, totals.Withdrawn);
+        Assert.Equal(1300m, totals.Projected);
+    }
+
+    [Fact]
+    public void Investment_paid_above_plan_has_no_surplus_and_is_not_paid_with_interest()
+    {
+        Assert.Equal(0m, BillStatusRules.Surplus(100m, 150m, true));
+        Assert.Equal(BillStatus.Paid, BillStatusRules.StatusOf(100m, 150m, true));
+        Assert.Equal(50m, BillStatusRules.Surplus(100m, 150m));
+        Assert.Equal(BillStatus.PaidWithInterest, BillStatusRules.StatusOf(100m, 150m));
+    }
 }

@@ -22,6 +22,7 @@ export interface BillCategory {
   name: string;
   sortOrder: number;
   isActive: boolean;
+  isInvestment: boolean;
 }
 
 export interface PaymentMethod {
@@ -67,6 +68,8 @@ export interface UserBill {
   isActive: boolean;
   notes: string | null;
   dueDay: number | null;
+  institution: string | null;
+  rateText: string | null;
 }
 
 export interface UserBillRequest {
@@ -76,6 +79,8 @@ export interface UserBillRequest {
   includeInCurrentMonth: boolean;
   notes?: string | null;
   dueDay?: number | null;
+  institution?: string | null;
+  rateText?: string | null;
 }
 
 export interface MonthTotals {
@@ -84,6 +89,9 @@ export interface MonthTotals {
   due: number;
   surplus: number;
   incomePlanned: number;
+  investmentPlanned: number;
+  invested: number;
+  withdrawn: number;
   projected: number;
 }
 
@@ -117,6 +125,17 @@ export interface MonthBill {
   userBillNotes: string | null;
   dueDate: string | null;
   payments: Payment[];
+  isInvestment: boolean;
+  institution: string | null;
+  rateText: string | null;
+  withdrawals: Withdrawal[];
+}
+
+export interface Withdrawal {
+  id: string;
+  amount: number;
+  date: string;
+  notes: string | null;
 }
 
 export interface Income {
@@ -140,6 +159,7 @@ export interface CategoryReportLine {
   paid: number;
   due: number;
   surplus: number;
+  isInvestment: boolean;
 }
 
 export interface PaymentRequest {

@@ -16,7 +16,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229122502_RemoveIncomeIsReceived";
+    public override string LastMigrationId => "20261229132125_AddInvestments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -75,6 +75,9 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
 
+                b.Property<bool>("IsInvestment")
+                    .HasColumnType("bit");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -95,6 +98,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 1,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Moradia",
                         SortOrder = 1
                     },
@@ -102,6 +106,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 2,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Contas de consumo",
                         SortOrder = 2
                     },
@@ -109,6 +114,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 3,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Cartão de crédito",
                         SortOrder = 3
                     },
@@ -116,6 +122,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 4,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Financiamentos",
                         SortOrder = 4
                     },
@@ -123,6 +130,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 5,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Saúde",
                         SortOrder = 5
                     },
@@ -130,6 +138,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 6,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Alimentação",
                         SortOrder = 6
                     },
@@ -137,6 +146,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 7,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Transporte",
                         SortOrder = 7
                     },
@@ -144,6 +154,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 8,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Educação",
                         SortOrder = 8
                     },
@@ -151,6 +162,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 9,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Empresa",
                         SortOrder = 9
                     },
@@ -158,6 +170,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 10,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Outros",
                         SortOrder = 10
                     },
@@ -165,8 +178,17 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     {
                         Id = 11,
                         IsActive = true,
+                        IsInvestment = false,
                         Name = "Dia a dia",
                         SortOrder = 0
+                    },
+                    new
+                    {
+                        Id = 13,
+                        IsActive = true,
+                        IsInvestment = true,
+                        Name = "Investimentos",
+                        SortOrder = 12
                     });
             });
 
@@ -522,6 +544,32 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Payments");
             });
 
+        modelBuilder.Entity("MonthlyFinance.Features.MonthlyBills.Withdrawal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("MonthlyBillId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MonthlyBillId");
+
+                b.ToTable("Withdrawals");
+            });
+
         modelBuilder.Entity("MonthlyFinance.Features.UserBills.UserBill", b =>
             {
                 b.Property<Guid>("Id")
@@ -540,6 +588,10 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("DueDay")
                     .HasColumnType("int");
 
+                b.Property<string>("Institution")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
                 b.Property<bool>("IsActive")
                     .HasColumnType("bit");
 
@@ -551,6 +603,10 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Notes")
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("RateText")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier");
@@ -704,6 +760,15 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("MonthlyFinance.Features.MonthlyBills.Withdrawal", b =>
+            {
+                b.HasOne("MonthlyFinance.Features.MonthlyBills.MonthlyBill", null)
+                    .WithMany("Withdrawals")
+                    .HasForeignKey("MonthlyBillId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("MonthlyFinance.Features.UserBills.UserBill", b =>
             {
                 b.HasOne("MonthlyFinance.Features.Catalog.BillCategory", null)
@@ -742,6 +807,8 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("MonthlyFinance.Features.MonthlyBills.MonthlyBill", b =>
             {
                 b.Navigation("Payments");
+
+                b.Navigation("Withdrawals");
             });
 
         modelBuilder.Entity("MonthlyFinance.Features.Users.User", b =>

@@ -20,6 +20,7 @@ public class MonthlyBillConfiguration : IEntityTypeConfiguration<MonthlyBill>
         builder.HasOne<User>().WithMany().HasForeignKey(b => b.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(b => b.UserBill).WithMany().HasForeignKey(b => b.UserBillId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(b => b.Payments).WithOne().HasForeignKey(p => p.MonthlyBillId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(b => b.Withdrawals).WithOne().HasForeignKey(w => w.MonthlyBillId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -34,5 +35,18 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.Notes).HasMaxLength(500);
         builder.HasIndex(p => p.MonthlyBillId);
         builder.HasOne<PaymentMethod>().WithMany().HasForeignKey(p => p.PaymentMethodId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class WithdrawalConfiguration : IEntityTypeConfiguration<Withdrawal>
+{
+    public void Configure(EntityTypeBuilder<Withdrawal> builder)
+    {
+        builder.ToTable("Withdrawals");
+        builder.HasKey(w => w.Id);
+        builder.Property(w => w.Amount).HasColumnType("decimal(18,2)");
+        builder.Property(w => w.Date).HasColumnType("date");
+        builder.Property(w => w.Notes).HasMaxLength(500);
+        builder.HasIndex(w => w.MonthlyBillId);
     }
 }

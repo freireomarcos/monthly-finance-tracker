@@ -24,6 +24,7 @@ public class MonthlyFinanceDbContext : DbContext
     public DbSet<UserBill> UserBills => Set<UserBill>();
     public DbSet<MonthlyBill> MonthlyBills => Set<MonthlyBill>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<Withdrawal> Withdrawals => Set<Withdrawal>();
     public DbSet<Income> Incomes => Set<Income>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

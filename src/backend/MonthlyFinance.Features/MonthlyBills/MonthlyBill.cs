@@ -13,6 +13,7 @@ public class MonthlyBill
 
     public UserBill? UserBill { get; set; }
     public List<Payment> Payments { get; set; } = new();
+    public List<Withdrawal> Withdrawals { get; set; } = new();
 
     public decimal PaidAmount()
     {
@@ -27,5 +28,14 @@ public class Payment
     public decimal Amount { get; set; }
     public DateOnly PaidAt { get; set; }
     public int PaymentMethodId { get; set; }
+    public string? Notes { get; set; }
+}
+
+public class Withdrawal
+{
+    public Guid Id { get; set; }
+    public Guid MonthlyBillId { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly Date { get; set; }
     public string? Notes { get; set; }
 }

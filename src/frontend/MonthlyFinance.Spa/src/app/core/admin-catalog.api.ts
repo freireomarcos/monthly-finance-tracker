@@ -10,12 +10,12 @@ export class AdminCatalogApi {
   private readonly config = inject(ConfigService);
   private readonly catalog = inject(CatalogApi);
 
-  createCategory(name: string, sortOrder: number): Observable<void> {
-    return this.changed(this.http.post<void>(this.url('bill-categories'), { name, sortOrder }));
+  createCategory(name: string, sortOrder: number, isInvestment: boolean): Observable<void> {
+    return this.changed(this.http.post<void>(this.url('bill-categories'), { name, sortOrder, isInvestment }));
   }
 
-  updateCategory(id: number, name: string, sortOrder: number): Observable<void> {
-    return this.changed(this.http.put<void>(this.url(`bill-categories/${id}`), { name, sortOrder }));
+  updateCategory(id: number, name: string, sortOrder: number, isInvestment: boolean): Observable<void> {
+    return this.changed(this.http.put<void>(this.url(`bill-categories/${id}`), { name, sortOrder, isInvestment }));
   }
 
   setCategoryActive(id: number, isActive: boolean): Observable<void> {

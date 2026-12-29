@@ -119,7 +119,7 @@ function columnOf(bill: MonthBill): ColumnKey {
 
     .mp-summary {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -389,6 +389,10 @@ function columnOf(bill: MonthBill): ColumnKey {
       .mp-board {
         grid-template-columns: minmax(0, 1fr);
       }
+
+      .mp-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     @media (max-width: 720px) {
@@ -451,13 +455,19 @@ function columnOf(bill: MonthBill): ColumnKey {
         <p-card class="mp-stat">
           <div class="label">Contas do mês</div>
           <div class="value">{{ month.totals.planned | currency: 'BRL' }}</div>
-          <div class="hint">{{ doneCount() }} de {{ month.bills.length }} pagas</div>
+          <div class="hint">{{ doneCount() }} de {{ expenseCount() }} pagas</div>
         </p-card>
 
-        <p-card [class]="expectedBalance() < 0 ? 'mp-stat result negative' : 'mp-stat result'" pTooltip="Receitas do mês menos as contas previstas. Fica negativo quando as contas passam das receitas. Não muda com pagamentos, só se você editar uma receita ou o valor previsto de uma conta.">
+        <p-card class="mp-stat">
+          <div class="label">Aportes do mês</div>
+          <div class="value">{{ month.totals.investmentPlanned | currency: 'BRL' }}</div>
+          <div class="hint">Aportado {{ month.totals.invested | currency: 'BRL' }}</div>
+        </p-card>
+
+        <p-card [class]="expectedBalance() < 0 ? 'mp-stat result negative' : 'mp-stat result'" pTooltip="Receitas do mês menos as contas e os aportes previstos. Fica negativo quando passam das receitas. Não muda com pagamentos, só se você editar uma receita ou um valor previsto.">
           <div class="label">Saldo do mês</div>
           <div class="value">{{ expectedBalance() | currency: 'BRL' }}</div>
-          <div class="hint">Receitas menos contas</div>
+          <div class="hint">Receitas menos contas e aportes</div>
         </p-card>
       </section>
 
@@ -503,7 +513,7 @@ function columnOf(bill: MonthBill): ColumnKey {
                   <span class="amount">{{ card.bill.plannedAmount | currency: 'BRL' }}</span>
                 </div>
                 <div class="mp-card-sub">
-                  {{ card.bill.billCategoryName }}
+                  {{ card.bill.isInvestment ? 'Aporte' + (card.bill.institution ? ' · ' + card.bill.institution : '') : card.bill.billCategoryName }}
                   @if (card.variation) {
                     <span class="mp-var" [class.up]="card.variationUp" [class.down]="!card.variationUp" pTooltip="Em relação ao mês anterior">{{ card.variation }}</span>
                   }
@@ -617,10 +627,11 @@ export class MonthPage implements OnInit {
 
   protected readonly expectedBalance = computed(() => {
     const totals = this.detail()?.totals;
-    return totals ? totals.incomePlanned - totals.planned : 0;
+    return totals ? totals.incomePlanned - totals.planned - totals.investmentPlanned : 0;
   });
 
-  protected readonly doneCount = computed(() => (this.detail()?.bills ?? []).filter((bill) => columnOf(bill) === 'paid').length);
+  protected readonly expenseCount = computed(() => (this.detail()?.bills ?? []).filter((bill) => !bill.isInvestment).length);
+  protected readonly doneCount = computed(() => (this.detail()?.bills ?? []).filter((bill) => !bill.isInvestment && columnOf(bill) === 'paid').length);
 
   protected readonly paidPercent = computed(() => {
     const totals = this.detail()?.totals;
@@ -799,7 +810,7 @@ export class MonthPage implements OnInit {
     const change = variationPercent(bill.plannedAmount, bill.previousPlannedAmount);
     const visible = change !== null && Math.round(change * 10) !== 0;
     let tagColor: TagColor = statusColor(bill.status);
-    let tagText = statusLabel(bill.status);
+    let tagText = bill.isInvestment && column === 'paid' ? 'Aportado' : statusLabel(bill.status);
     if (column === 'pending') {
       tagText = due.text;
       tagColor = due.kind === 'late' ? 'rose' : due.kind === 'today' || due.kind === 'soon' ? 'amber' : 'slate';

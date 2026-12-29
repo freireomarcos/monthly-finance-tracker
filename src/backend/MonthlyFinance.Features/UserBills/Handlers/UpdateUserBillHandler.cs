@@ -43,6 +43,8 @@ public class UpdateUserBillHandler
         bill.DefaultAmount = request.DefaultAmount;
         bill.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         bill.DueDay = request.DueDay;
+        bill.Institution = string.IsNullOrWhiteSpace(request.Institution) ? null : request.Institution.Trim();
+        bill.RateText = string.IsNullOrWhiteSpace(request.RateText) ? null : request.RateText.Trim();
         await _bills.SaveAsync(ct);
         return Result.Ok();
     }

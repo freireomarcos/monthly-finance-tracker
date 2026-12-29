@@ -138,7 +138,7 @@ import { Icon } from '../../shared/icon';
           <ng-template #body let-bill>
             <tr class="item-row" [class.inactive]="!bill.isActive" (click)="editing.set(bill)">
               <td class="name">{{ bill.name }}</td>
-              <td class="category">{{ categoryName(bill.billCategoryId) }}</td>
+              <td class="category">{{ categoryName(bill.billCategoryId) }}{{ bill.institution ? ' · ' + bill.institution : '' }}</td>
               <td>{{ bill.dueDay ? 'Dia ' + bill.dueDay : '-' }}</td>
               <td class="num amount">{{ bill.defaultAmount | currency: 'BRL' }}</td>
               <td><app-tag [color]="bill.billTemplateId ? 'steel' : 'slate'" [text]="bill.billTemplateId ? 'Sugestão' : 'Própria'" /></td>

@@ -16,7 +16,7 @@ public class CatalogReadAdapter : ICatalogReadPort
     public async Task<CatalogDto> GetAsync(CancellationToken ct)
     {
         const string sql = """
-            SELECT Id, Name, SortOrder, IsActive FROM BillCategories ORDER BY SortOrder, Name;
+            SELECT Id, Name, SortOrder, IsActive, IsInvestment FROM BillCategories ORDER BY SortOrder, Name;
             SELECT Id, Name, IsActive FROM PaymentMethods ORDER BY Id;
             SELECT Id, Name, BillCategoryId, DefaultAmount, IsActive FROM BillTemplates ORDER BY Name;
             SELECT Id, Name, IsActive FROM Cards ORDER BY Name;

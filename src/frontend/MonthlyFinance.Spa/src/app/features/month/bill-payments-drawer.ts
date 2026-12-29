@@ -108,7 +108,7 @@ import { FormsModule } from '@angular/forms';
 
       <dl class="summary">
         <div><dt>Previsto</dt><dd>{{ bill().plannedAmount | currency: 'BRL' }}</dd></div>
-        <div><dt>Pago</dt><dd>{{ bill().paidAmount | currency: 'BRL' }}</dd></div>
+        <div><dt>{{ bill().isInvestment ? 'Aportado' : 'Pago' }}</dt><dd>{{ bill().paidAmount | currency: 'BRL' }}</dd></div>
         <div><dt>Saldo</dt><dd>{{ bill().balance | currency: 'BRL' }}</dd></div>
         <div><dt>Situação</dt><dd><app-tag [color]="color()" [text]="label()" /></dd></div>
       </dl>
@@ -147,7 +147,7 @@ import { FormsModule } from '@angular/forms';
       }
 
       <hr class="drawer-section" />
-      <h3 class="drawer-subtitle">Pagamentos</h3>
+      <h3 class="drawer-subtitle">{{ bill().isInvestment ? 'Aportes' : 'Pagamentos' }}</h3>
       @if (bill().payments.length === 0) {
         <p class="drawer-ajuda">Nenhum pagamento registrado.</p>
       } @else {
@@ -171,7 +171,7 @@ import { FormsModule } from '@angular/forms';
       }
 
       @if (editable()) {
-        <h3 class="drawer-subtitle">Marcar como pago</h3>
+        <h3 class="drawer-subtitle">{{ bill().isInvestment ? 'Registrar aporte' : 'Marcar como pago' }}</h3>
         <p class="drawer-ajuda">A data pode ser fora do mês: a conta continua na competência dela.</p>
         <div class="row2">
           <app-field label="Valor (R$) *"><input #paymentInput pInputText type="text" inputmode="decimal" appMoney [value]="paymentAmount()" (input)="paymentAmount.set($any($event.target).value)" /></app-field>
@@ -182,7 +182,7 @@ import { FormsModule } from '@angular/forms';
           <app-field label="Observação"><input pInputText type="text" maxlength="500" [value]="paymentNotes()" (input)="paymentNotes.set($any($event.target).value)" /></app-field>
         </div>
         <div class="actions">
-          <button pButton type="button" [disabled]="busy() || !paymentValid()" (click)="registerPayment()">Marcar como pago</button>
+          <button pButton type="button" [disabled]="busy() || !paymentValid()" (click)="registerPayment()">{{ bill().isInvestment ? 'Registrar aporte' : 'Marcar como pago' }}</button>
         </div>
       }
       @if (editable()) {

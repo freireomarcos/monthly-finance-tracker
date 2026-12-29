@@ -30,7 +30,7 @@ public class CreateBillCategoryHandler
             return Result.Fail(CatalogMessages.DuplicateName);
         }
 
-        _catalog.Add(new BillCategory { Id = await _catalog.NextCategoryIdAsync(ct), Name = name, SortOrder = request.SortOrder, IsActive = true });
+        _catalog.Add(new BillCategory { Id = await _catalog.NextCategoryIdAsync(ct), Name = name, SortOrder = request.SortOrder, IsActive = true, IsInvestment = request.IsInvestment });
         await _catalog.SaveAsync(ct);
         return Result.Ok();
     }
@@ -69,6 +69,7 @@ public class UpdateBillCategoryHandler
 
         category.Name = name;
         category.SortOrder = request.SortOrder;
+        category.IsInvestment = request.IsInvestment;
         await _catalog.SaveAsync(ct);
         return Result.Ok();
     }

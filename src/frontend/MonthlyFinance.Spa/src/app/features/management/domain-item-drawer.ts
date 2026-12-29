@@ -51,6 +51,10 @@ const TEXTS: Record<DomainKind, KindText> = {
         </div>
         <p class="drawer-ajuda">Contas que os usuários já criaram a partir desta sugestão não mudam.</p>
       }
+      @if (kind() === 'category') {
+        <label class="switch-line"><p-toggleswitch [ngModel]="investment()" (ngModelChange)="investment.set($event)" /><span>Categoria de investimento</span></label>
+        <p class="drawer-ajuda">Contas desta categoria são aportes: ficam fora do comprometimento da renda e somam no total investido.</p>
+      }
       @if (item()) {
         <label class="switch-line"><p-toggleswitch  [ngModel]="active()" (ngModelChange)="active.set($event)" /><span>Ativo</span></label>
       }
@@ -76,6 +80,7 @@ export class DomainItemDrawer implements OnInit {
   protected readonly categoryId = signal<number | null>(null);
   protected readonly amount = signal('');
   protected readonly active = signal(true);
+  protected readonly investment = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -110,6 +115,7 @@ export class DomainItemDrawer implements OnInit {
     const item = this.item();
     this.name.set(item?.name ?? '');
     this.active.set(item?.isActive ?? true);
+    this.investment.set(item !== null && 'isInvestment' in item ? item.isInvestment : false);
     if (item && 'sortOrder' in item) {
       this.sortOrder.set(String(item.sortOrder));
     } else {
@@ -142,7 +148,7 @@ export class DomainItemDrawer implements OnInit {
     const name = this.name().trim();
     switch (this.kind()) {
       case 'category':
-        await firstValueFrom(item ? this.api.updateCategory(item.id, name, Number(this.sortOrder())) : this.api.createCategory(name, Number(this.sortOrder())));
+        await firstValueFrom(item ? this.api.updateCategory(item.id, name, Number(this.sortOrder()), this.investment()) : this.api.createCategory(name, Number(this.sortOrder()), this.investment()));
         break;
       case 'method':
         await firstValueFrom(item ? this.api.updatePaymentMethod(item.id, name) : this.api.createPaymentMethod(name));

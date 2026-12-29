@@ -43,6 +43,13 @@ import { InputNumber } from 'primeng/inputnumber';
         <app-select label="Categoria *" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event)" />
         <app-field label="Valor padrão (R$)"><input pInputText type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="amount()" (input)="amount.set($any($event.target).value)" /></app-field>
       </div>
+      @if (isInvestment()) {
+        <div class="pair">
+          <app-field label="Instituição"><input pInputText type="text" maxlength="100" placeholder="Ex.: Pic Pay, C6" [value]="institution()" (input)="institution.set($any($event.target).value)" /></app-field>
+          <app-field label="Taxa (texto livre)"><input pInputText type="text" maxlength="50" placeholder="Ex.: 110% do CDI" [value]="rateText()" (input)="rateText.set($any($event.target).value)" /></app-field>
+        </div>
+        <p class="drawer-ajuda">Conta de investimento: pagar é o aporte do mês. Não entra no comprometimento da renda.</p>
+      }
       <app-field label="Observação"><input pInputText type="text" maxlength="500" [value]="notes()" (input)="notes.set($any($event.target).value)" /></app-field>
       @if (!bill() && canJoinMonth()) {
         <label class="check-line"><p-checkbox [ngModel]="includeInMonth()" (ngModelChange)="includeInMonth.set($event)" [binary]="true" /><span>Incluir também no mês atual</span></label>
@@ -72,6 +79,9 @@ export class BillDrawer implements OnInit {
   protected readonly amount = signal('');
   protected readonly notes = signal('');
   protected readonly dueDay = signal<number | null>(null);
+  protected readonly institution = signal('');
+  protected readonly rateText = signal('');
+  protected readonly isInvestment = computed(() => this.categories().find((category) => category.id === this.categoryId())?.isInvestment ?? false);
   protected readonly includeInMonth = signal(false);
   protected readonly active = signal(true);
   protected readonly busy = signal(false);
@@ -89,6 +99,8 @@ export class BillDrawer implements OnInit {
     this.amount.set(amountText(bill?.defaultAmount ?? 0));
     this.notes.set(bill?.notes ?? '');
     this.dueDay.set(bill?.dueDay ?? null);
+    this.institution.set(bill?.institution ?? '');
+    this.rateText.set(bill?.rateText ?? '');
     this.active.set(bill?.isActive ?? true);
   }
 
@@ -101,7 +113,9 @@ export class BillDrawer implements OnInit {
       defaultAmount: parseAmount(this.amount()),
       includeInCurrentMonth: this.includeInMonth(),
       notes: this.notes().trim() || null,
-      dueDay: this.dueDay()
+      dueDay: this.dueDay(),
+      institution: this.isInvestment() ? this.institution().trim() || null : null,
+      rateText: this.isInvestment() ? this.rateText().trim() || null : null
     };
 
     try {
