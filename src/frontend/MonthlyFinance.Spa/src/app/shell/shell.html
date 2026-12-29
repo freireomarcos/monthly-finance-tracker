@@ -1,0 +1,72 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" opened class="shell-nav">
+    <div class="shell-brand">
+      <span class="shell-brand-mark"><mat-icon svgIcon="calendar" /></span>
+      <span>Controle Financeiro</span>
+    </div>
+
+    @if (auth.user(); as user) {
+      <mat-card appearance="filled" class="shell-user">
+        <mat-card-header>
+          <div mat-card-avatar class="shell-avatar">{{ initial() }}</div>
+          <mat-card-title>{{ user.name || 'Usuário' }}</mat-card-title>
+          <mat-card-subtitle>{{ user.email }}</mat-card-subtitle>
+        </mat-card-header>
+      </mat-card>
+    }
+
+    <mat-nav-list>
+      <a mat-list-item routerLink="/month" routerLinkActive #month="routerLinkActive" [activated]="month.isActive">
+        <mat-icon matListItemIcon svgIcon="menu:overview" />
+        <span matListItemTitle>Controle mensal</span>
+      </a>
+      <a mat-list-item routerLink="/history" routerLinkActive #history="routerLinkActive" [activated]="history.isActive">
+        <mat-icon matListItemIcon svgIcon="menu:metrics" />
+        <span matListItemTitle>Histórico</span>
+      </a>
+      <a mat-list-item routerLink="/charts" routerLinkActive #charts="routerLinkActive" [activated]="charts.isActive">
+        <mat-icon matListItemIcon svgIcon="menu:trend" />
+        <span matListItemTitle>Gráficos</span>
+      </a>
+      <a mat-list-item routerLink="/bills" routerLinkActive #bills="routerLinkActive" [activated]="bills.isActive">
+        <mat-icon matListItemIcon svgIcon="menu:wallet" />
+        <span matListItemTitle>Minhas contas</span>
+      </a>
+    </mat-nav-list>
+
+    @if (auth.hasRole(roles.Administrator)) {
+      <mat-accordion displayMode="flat" class="shell-groups">
+        <mat-expansion-panel [expanded]="managementOpen()" (opened)="managementOpen.set(true)" (closed)="managementOpen.set(false)">
+          <mat-expansion-panel-header>
+            <mat-panel-title><mat-icon svgIcon="menu:settings" />Cadastros</mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-nav-list>
+            @for (section of sections; track section.slug) {
+              <a mat-list-item [routerLink]="['/management', section.slug]" routerLinkActive #active="routerLinkActive" [activated]="active.isActive">
+                <span matListItemTitle>{{ section.label }}</span>
+              </a>
+            }
+          </mat-nav-list>
+        </mat-expansion-panel>
+      </mat-accordion>
+    }
+
+    <div class="shell-footer">
+      <div class="shell-actions">
+        @if (auth.isAuthenticated()) {
+          <button matButton="text" type="button" class="shell-logout" (click)="auth.logout()"><mat-icon svgIcon="log-out" />Sair</button>
+        }
+        <button matIconButton type="button" [matTooltip]="theme.theme() === 'dark' ? 'Tema claro' : 'Tema escuro'" aria-label="Alternar tema escuro" [attr.aria-pressed]="theme.theme() === 'dark'" (click)="theme.toggle()">
+          <mat-icon [svgIcon]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+        </button>
+      </div>
+      <span class="shell-version">Web v{{ spaVersion }}</span>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>
+
+<app-loading-overlay />

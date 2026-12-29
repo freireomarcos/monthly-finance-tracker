@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/entrypoints/">
+    <Project Path="MonthlyFinance.Api/MonthlyFinance.Api.csproj" />
+  </Folder>
+  <Project Path="MonthlyFinance.BuildingBlocks/MonthlyFinance.BuildingBlocks.csproj" />
+  <Project Path="MonthlyFinance.Contracts/MonthlyFinance.Contracts.csproj" />
+  <Project Path="MonthlyFinance.Features/MonthlyFinance.Features.csproj" />
+  <Project Path="MonthlyFinance.Integrations/MonthlyFinance.Integrations.csproj" />
+  <Project Path="MonthlyFinance.Tests/MonthlyFinance.Tests.csproj" />
+</Solution>

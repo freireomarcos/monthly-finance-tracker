@@ -1,0 +1,152 @@
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  roles: string[];
+}
+
+export interface AuthSession {
+  accessToken: string;
+  expiresInSeconds: number;
+  user: AuthUser;
+}
+
+export interface ApiErrorBody {
+  errors?: string[];
+}
+
+export type BillStatus = 'Pending' | 'Partial' | 'Paid' | 'PaidWithInterest';
+
+export interface BillCategory {
+  id: number;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PaymentMethod {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface Card {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface OperationType {
+  id: number;
+  name: string;
+  isActive: boolean;
+}
+
+export interface BillTemplate {
+  id: number;
+  name: string;
+  billCategoryId: number;
+  defaultAmount: number;
+  isActive: boolean;
+}
+
+export interface Catalog {
+  categories: BillCategory[];
+  paymentMethods: PaymentMethod[];
+  templates: BillTemplate[];
+  cards: Card[];
+  operationTypes: OperationType[];
+}
+
+export interface UserBill {
+  id: string;
+  billTemplateId: number | null;
+  billCategoryId: number;
+  name: string;
+  defaultAmount: number;
+  isActive: boolean;
+  notes: string | null;
+  dueDay: number | null;
+}
+
+export interface UserBillRequest {
+  name: string;
+  billCategoryId: number;
+  defaultAmount: number;
+  includeInCurrentMonth: boolean;
+  notes?: string | null;
+  dueDay?: number | null;
+}
+
+export interface MonthTotals {
+  planned: number;
+  paid: number;
+  due: number;
+  surplus: number;
+  incomePlanned: number;
+  incomeReceived: number;
+  projected: number;
+}
+
+export interface MonthSummary {
+  competence: string;
+  totals: MonthTotals;
+}
+
+export interface Payment {
+  id: string;
+  amount: number;
+  paidAt: string;
+  paymentMethodId: number;
+  paymentMethodName: string;
+  notes: string | null;
+}
+
+export interface MonthBill {
+  id: string;
+  userBillId: string;
+  name: string;
+  billCategoryId: number;
+  billCategoryName: string;
+  plannedAmount: number;
+  previousPlannedAmount: number | null;
+  paidAmount: number;
+  balance: number;
+  surplus: number;
+  status: BillStatus;
+  notes: string | null;
+  userBillNotes: string | null;
+  dueDate: string | null;
+  payments: Payment[];
+}
+
+export interface Income {
+  id: string;
+  description: string;
+  amount: number;
+  isReceived: boolean;
+}
+
+export interface MonthDetail {
+  competence: string;
+  isEditable: boolean;
+  totals: MonthTotals;
+  bills: MonthBill[];
+  incomes: Income[];
+}
+
+export interface CategoryReportLine {
+  billCategoryId: number;
+  billCategoryName: string;
+  planned: number;
+  paid: number;
+  due: number;
+  surplus: number;
+}
+
+export interface PaymentRequest {
+  amount: number;
+  paidAt: string;
+  paymentMethodId: number;
+  notes: string | null;
+}

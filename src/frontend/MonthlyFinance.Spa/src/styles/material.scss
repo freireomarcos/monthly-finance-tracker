@@ -1,0 +1,267 @@
+@use '@angular/material' as mat;
+@use 'theme-colors' as colors;
+
+$brand: #2b416b;
+$brand-dark: #4f6fa8;
+
+:root {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: (
+        theme-type: color-scheme,
+        primary: colors.$primary-palette,
+        tertiary: colors.$tertiary-palette,
+      ),
+      typography: Inter,
+      density: -2,
+    )
+  );
+
+  @include mat.theme-overrides(
+    (
+      primary: light-dark($brand, $brand-dark),
+      on-primary: #ffffff,
+      background: light-dark(#f4f6f9, #0c1118),
+      surface: light-dark(#ffffff, #131a24),
+      surface-container-lowest: light-dark(#ffffff, #131a24),
+      surface-container-low: light-dark(#f6f8fb, #192231),
+      surface-container: light-dark(#f6f8fb, #192231),
+      surface-container-high: light-dark(#eef1f6, #202b3b),
+      on-surface: light-dark(#111827, #e8ecf3),
+      on-surface-variant: light-dark(#4b5563, #aeb7c6),
+      outline: light-dark(#7c8696, #7c8799),
+      outline-variant: light-dark(#e2e6ec, #273244),
+      secondary-container: light-dark(#e3e8f1, #26324a),
+      on-secondary-container: light-dark(#2b416b, #c9d6f2),
+    )
+  );
+
+  --page-pad-x: 28px;
+  --page-pad-y: 20px;
+  --rail-bg: light-dark(#0d121c, #080c13);
+  --mat-card-outlined-container-shape: 10px;
+  --mat-card-filled-container-shape: 10px;
+  --mat-card-outlined-outline-color: var(--mat-sys-outline-variant);
+  --mat-card-outlined-container-color: var(--mat-sys-surface);
+
+  --mat-sys-body-large-tracking: 0;
+  --mat-sys-body-medium-tracking: 0;
+  --mat-sys-body-small-tracking: 0;
+  --mat-sys-label-large-tracking: 0;
+  --mat-sys-label-medium-tracking: 0;
+  --mat-sys-title-medium-tracking: 0;
+  --mat-sys-body-large-size: 0.875rem;
+  --mat-sys-body-large-line-height: 1.25rem;
+  --mat-sys-body-medium-size: 0.8125rem;
+  --mat-sys-body-medium-line-height: 1.125rem;
+  --mat-sys-body-small-size: 0.75rem;
+  --mat-sys-label-large-size: 0.8125rem;
+  --mat-sys-title-medium-size: 0.9375rem;
+  --mat-sys-title-large-size: 1.125rem;
+
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 11px;
+  --mat-form-field-container-text-size: 13px;
+  --mat-form-field-outlined-label-text-size: 13px;
+  --mat-form-field-outlined-container-shape: 8px;
+  --mat-form-field-outlined-outline-color: var(--mat-sys-outline-variant);
+  --mat-form-field-outlined-hover-outline-color: var(--mat-sys-outline);
+  --mat-form-field-outlined-focus-outline-color: var(--mat-sys-primary);
+  --mat-form-field-outlined-outline-width: 1px;
+  --mat-form-field-outlined-hover-outline-width: 1px;
+  --mat-form-field-outlined-focus-outline-width: 1.5px;
+  --mat-form-field-container-text-tracking: 0;
+  --mat-form-field-outlined-input-text-color: var(--mat-sys-on-surface);
+  --mat-form-field-outlined-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-form-field-outlined-hover-label-text-color: var(--mat-sys-on-surface-variant);
+  --mat-form-field-subscript-text-size: 11px;
+
+  --mat-button-filled-container-shape: 6px;
+  --mat-button-outlined-container-shape: 6px;
+  --mat-button-text-container-shape: 6px;
+  --mat-button-tonal-container-shape: 6px;
+  --mat-button-filled-label-text-size: 13px;
+  --mat-button-outlined-label-text-size: 13px;
+  --mat-button-text-label-text-size: 13px;
+  --mat-button-tonal-label-text-size: 13px;
+
+  --mat-table-header-container-height: 34px;
+  --mat-table-row-item-container-height: 38px;
+  --mat-table-background-color: transparent;
+  --mat-table-header-headline-color: var(--mat-sys-on-surface-variant);
+  --mat-table-row-item-outline-color: var(--mat-sys-outline-variant);
+  --mat-table-header-headline-weight: 600;
+  --mat-table-header-headline-size: 11.5px;
+  --mat-table-row-item-label-text-size: 13px;
+  --mat-paginator-container-text-size: 12px;
+  --mat-menu-item-label-text-size: 13px;
+  --mat-menu-container-shape: 8px;
+  --mat-list-list-item-container-shape: 6px;
+  --mat-list-active-indicator-shape: 6px;
+  --mat-button-toggle-shape: 6px;
+  --mat-button-toggle-legacy-shape: 6px;
+  --mat-chip-container-shape-radius: 4px;
+  --mat-icon-button-container-shape: 6px;
+  --mat-dialog-container-shape: 10px;
+  --mat-standard-button-toggle-shape: 6px;
+  --mat-standard-button-toggle-label-text-size: 13px;
+  --mat-chip-label-text-size: 12px;
+  --mat-select-trigger-text-size: 13px;
+  --mat-option-label-text-size: 13px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html {
+  font-size: 14px;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: var(--mat-sys-body-large);
+  background: var(--mat-sys-background);
+  color: var(--mat-sys-on-surface);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.mat-mdc-table .mat-mdc-header-cell {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.mat-mdc-table .mat-mdc-cell {
+  vertical-align: middle;
+}
+
+.toast-error {
+  --mat-snack-bar-container-color: var(--mat-sys-error-container);
+  --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container);
+  --mat-snack-bar-button-color: var(--mat-sys-on-error-container);
+}
+
+.btn-danger {
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+  --mat-button-text-state-layer-color: var(--mat-sys-error);
+}
+
+.menu-danger {
+  --mat-menu-item-label-text-color: var(--mat-sys-error);
+}
+
+.btn-sm {
+  --mat-button-filled-container-height: 30px;
+  --mat-button-outlined-container-height: 30px;
+  --mat-button-text-container-height: 30px;
+  --mat-button-tonal-container-height: 30px;
+}
+
+.mat-mdc-form-field-icon-prefix {
+  padding: 0 8px 0 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mat-mdc-table .mat-mdc-header-row {
+  background: transparent;
+}
+
+.mat-mdc-table .mat-mdc-header-cell {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mat-mdc-form-field-icon-prefix > * {
+  margin: 0 6px 0 14px;
+}
+
+.mat-mdc-table {
+  --mat-table-background-color: transparent;
+  --mat-table-row-item-outline-color: var(--mat-sys-outline-variant);
+  --mat-table-row-item-outline-width: 1px;
+  --mat-table-header-headline-color: var(--mat-sys-on-surface-variant);
+  --mat-table-header-container-height: 34px;
+  --mat-table-row-item-container-height: 38px;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mat-mdc-button-base:not(.mat-mdc-icon-button) {
+  align-items: center;
+}
+
+.mat-mdc-button-base:not(.mat-mdc-icon-button) .mat-icon {
+  flex: none;
+  margin: 0 6px 0 -2px;
+  vertical-align: middle;
+}
+
+.mat-mdc-button-base:not(.mat-mdc-icon-button) .mdc-button__label {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+:root {
+  --mat-icon-button-icon-size: 18px;
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+mat-button-toggle-group,
+mat-button-toggle {
+  --mat-button-toggle-height: 32px;
+  --mat-button-toggle-shape: 16px;
+  --mat-standard-button-toggle-shape: 16px;
+  --mat-button-toggle-divider-color: var(--mat-sys-outline-variant);
+  --mat-button-toggle-selected-state-background-color: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  --mat-button-toggle-selected-state-text-color: var(--mat-sys-primary);
+}
+
+:root {
+  --mat-tooltip-container-shape: 6px;
+  --mat-tooltip-supporting-text-size: 12px;
+  --mat-tooltip-supporting-text-weight: 500;
+  --mat-tooltip-supporting-text-tracking: 0;
+}
+
+mat-slide-toggle {
+  --mat-slide-toggle-track-height: 20px;
+  --mat-slide-toggle-track-width: 36px;
+  --mat-slide-toggle-handle-width: 20px;
+  --mat-slide-toggle-handle-height: 20px;
+  --mat-slide-toggle-unselected-handle-size: 12px;
+  --mat-slide-toggle-selected-handle-size: 16px;
+  --mat-slide-toggle-pressed-handle-size: 16px;
+  --mat-slide-toggle-state-layer-size: 32px;
+  --mat-slide-toggle-unselected-handle-horizontal-margin: 0 4px;
+  --mat-slide-toggle-selected-handle-horizontal-margin: 0 2px;
+  --mat-slide-toggle-unselected-pressed-handle-horizontal-margin: 0 4px;
+  --mat-slide-toggle-selected-pressed-handle-horizontal-margin: 0 2px;
+}
+
+.mat-mdc-tooltip .mdc-tooltip__surface {
+  max-width: 320px;
+  padding: 6px 10px;
+  backdrop-filter: blur(6px);
+}
+

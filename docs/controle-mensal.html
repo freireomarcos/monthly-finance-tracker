@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle mensal</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#e3e6ec;--hov:#f0f3fa;--grp:#f6f7fa;--pri:#2457d6;--pri-t:#fff;--ok:#12805c;--okb:#e2f5ee;--warn:#9a5b00;--warnb:#fff1d6;--bad:#b3261e;--badb:#fde8e6;--info:#2457d6;--infob:#e6edfc}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b1f29;--tx:#e8ebf2;--mut:#98a1b5;--bd:#2c3240;--hov:#242a38;--grp:#20252f;--pri:#6c93ff;--pri-t:#0c1020;--ok:#4cd4a2;--okb:#12332a;--warn:#f2b44c;--warnb:#3a2c10;--bad:#ff8a80;--badb:#3b1a18;--info:#8fb0ff;--infob:#1c2845}}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.35 Roboto,system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.page{max-width:1180px;margin:0 auto;padding:12px 16px 40px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 12px}
+.bar h1{font-size:20px;font-weight:500;margin:0}
+.bar .sub{color:var(--mut)}
+.sp{flex:1}
+.btn{border:1px solid var(--bd);background:var(--card);padding:5px 12px;border-radius:6px}
+.btn.f{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
+.btn:disabled{opacity:.4;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 14px}
+.kpi small{display:block;color:var(--mut);font-size:11.5px}
+.kpi strong{font-size:17px;font-weight:600}
+.neg{color:var(--bad)}
+.layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;align-items:start}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.side{padding:4px 0}
+.si{display:grid;gap:5px;width:100%;padding:8px 14px;border:0;border-left:3px solid transparent;background:none;text-align:left}
+.si:hover{background:var(--hov)}
+.si.on{border-left-color:var(--pri);background:var(--infob);color:var(--info)}
+.sl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sl b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl span{font-size:11px;color:var(--mut);white-space:nowrap}
+.pg{height:3px;border-radius:2px;background:var(--bd);overflow:hidden}
+.pg i{display:block;height:100%;background:var(--ok)}
+.tb{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.q{height:32px;min-width:200px;padding:0 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:5px 12px;height:32px}
+.seg button+button{border-left:1px solid var(--bd)}
+.seg button.on{background:var(--infob);color:var(--info)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600;text-align:left;padding:0 12px;height:34px;border-bottom:1px solid var(--bd)}
+td{padding:0 12px;height:38px;border-bottom:1px solid var(--bd);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.m{width:120px}.s{width:130px}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.g td{background:var(--grp);font-weight:600;cursor:pointer}
+tr.i{cursor:pointer}
+tr.i:hover td{background:var(--hov)}
+.cnt{margin-left:6px;padding:0 7px;border-radius:9px;background:var(--bd);color:var(--mut);font-size:11px;font-weight:500}
+.mut{color:var(--mut)}
+.tag{display:inline-block;padding:2px 9px;border-radius:4px;font-size:12px;font-weight:500}
+.Pago{background:var(--okb);color:var(--ok)}.Parcial,.Prevista{background:var(--warnb);color:var(--warn)}.Pendente{background:var(--badb);color:var(--bad)}.Recebida{background:var(--okb);color:var(--ok)}
+.empty{padding:16px;color:var(--mut)}
+.back{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:9}
+.drw{position:fixed;top:0;right:0;bottom:0;width:380px;max-width:100%;background:var(--card);display:none;flex-direction:column;z-index:10;box-shadow:-4px 0 18px rgba(0,0,0,.2)}
+.drw header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--bd);font-size:16px}
+.drw .b{padding:14px 16px;display:grid;gap:10px;align-content:start;flex:1;overflow:auto}
+.drw label{display:grid;gap:3px;color:var(--mut);font-size:11px}
+.drw input{padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--card)}
+.drw footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--bd)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+@media print{.tb,.nav,.drw,.back{display:none!important}.layout{grid-template-columns:1fr}.side{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bar">
+    <h1>Controle mensal</h1><span class="sub">dezembro de 2026</span><span class="sp"></span>
+    <span class="nav"><button class="btn">◀</button> <button class="btn" disabled>▶</button> <button class="btn f">Virar mês</button> <button class="btn" onclick="window.print()">Imprimir</button></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="layout">
+    <div class="card side" id="side"></div>
+    <div>
+      <div class="tb">
+        <input class="q" id="q" type="search" placeholder="Buscar conta" oninput="S.q=this.value;draw()">
+        <span class="seg" id="seg"></span><span class="sp"></span>
+        <button class="btn">+ Receita</button><button class="btn">+ Conta no mês</button>
+      </div>
+      <div class="card"><table>
+        <thead><tr><th>Conta</th><th class="n m">Previsto</th><th class="n m">Pago</th><th class="n m">Saldo</th><th class="s">Situação</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table><div class="empty" id="empty" hidden>Nada para mostrar com este filtro.</div></div>
+    </div>
+  </div>
+</div>
+<div class="back" id="back" onclick="closeD()"></div>
+<aside class="drw" id="drw"></aside>
+<script>
+const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const INC=[{n:'Salário',v:7800,r:true},{n:'Freelance',v:2000,r:false}];
+const B=[
+['Internet','Dia a dia',120,120],['Energia','Dia a dia',280,150],['Água','Dia a dia',95,0],
+['Fatura Nubank','Cartão de Crédito',1850,0],['Fatura C6','Cartão de Crédito',920,920],['Fatura Magazine','Cartão de Crédito',310,100],
+['Contador','Empresa',450,450],['DAS','Empresa',380,0],
+['Financiamento imóvel','Financiamentos',2100,2100],['Financiamento carro','Financiamentos',1250,0],
+['Plano de saúde','Saúde',680,680],['Academia','Saúde',110,0],
+['Mercado','Alimentação',1400,820],['Delivery','Alimentação',300,0],
+['Combustível','Transporte',500,200],['Seguro carro','Transporte',260,0]
+].map((a,i)=>({id:i,n:a[0],c:a[1],p:a[2],g:a[3]}));
+const cats=[...new Set(B.map(b=>b.c))];
+const bal=b=>Math.max(b.p-b.g,0);
+const st=b=>b.g<=0?'Pendente':b.g<b.p?'Parcial':'Pago';
+const sum=(l,f)=>l.reduce((s,x)=>s+f(x),0);
+const S={q:'',f:'pending',sec:'all',col:{}};
+function draw(){
+  const tp=sum(B,b=>b.p),tg=sum(B,b=>b.g),ip=sum(INC,i=>i.v);
+  document.getElementById('kpis').innerHTML=[['Receita prevista',ip],['Despesa prevista',tp],['Pago',tg],['A pagar',tp-tg],['Saldo projetado',ip-tp]].map(([l,v])=>`<div class="kpi"><small>${l}</small><strong class="${v<0?'neg':''}">${R(v)}</strong></div>`).join('');
+  const ent=[['all','Todas as contas',tp,tg],['income','Receitas',ip,sum(INC,i=>i.r?i.v:0)],...cats.map(c=>{const l=B.filter(b=>b.c===c);return [c,c,sum(l,b=>b.p),sum(l,b=>b.g)]})];
+  document.getElementById('side').innerHTML=ent.map(([k,n,p,g])=>`<button class="si ${S.sec===k?'on':''}" onclick="S.sec='${k}';draw()"><span class="sl"><b>${n}</b><span>${R(g)} / ${R(p)}</span></span><span class="pg"><i style="width:${p?Math.min(100,g/p*100):0}%"></i></span></button>`).join('');
+  document.getElementById('seg').innerHTML=[['pending','Pendentes'],['all','Todas'],['done','Pagas']].map(([k,l])=>`<button class="${S.f===k?'on':''}" onclick="S.f='${k}';draw()">${l}</button>`).join('');
+  const ok=(done,t)=>(S.f==='all'||(S.f==='done')===done)&&(!S.q||t.toLowerCase().includes(S.q.toLowerCase()));
+  let h='';
+  const group=(key,name,items,html,p,g,b)=>{if(!items.length)return;const c=S.col[key];h+=`<tr class="g" onclick="S.col['${key}']=${!c};draw()"><td>${c?'▸':'▾'} ${name}<span class="cnt">${items.length}</span></td><td class="n">${R(p)}</td><td class="n">${R(g)}</td><td class="n">${R(b)}</td><td></td></tr>`;if(!c)h+=items.map(html).join('')};
+  const incs=INC.filter(i=>ok(i.r,i.n));
+  if(S.sec==='all'||S.sec==='income')group('income','Receitas',incs,i=>`<tr class="i" onclick="openI('${i.n}')"><td>${i.n}</td><td class="n">${R(i.v)}</td><td class="n">${R(i.r?i.v:0)}</td><td class="n">${R(i.r?0:i.v)}</td><td><span class="tag ${i.r?'Recebida':'Prevista'}">${i.r?'Recebida':'Prevista'}</span></td></tr>`,sum(incs,i=>i.v),sum(incs,i=>i.r?i.v:0),sum(incs,i=>i.r?0:i.v));
+  for(const c of cats){if(S.sec!=='all'&&S.sec!==c)continue;const l=B.filter(b=>b.c===c&&ok(st(b)==='Pago',b.n));
+    group(c,c,l,b=>`<tr class="i" onclick="openB(${b.id})"><td>${b.n}</td><td class="n">${R(b.p)}</td><td class="n">${R(b.g)}</td><td class="n">${R(bal(b))}</td><td><span class="tag ${st(b)}">${st(b)}</span></td></tr>`,sum(l,b=>b.p),sum(l,b=>b.g),sum(l,bal))}
+  document.getElementById('rows').innerHTML=h;
+  document.getElementById('empty').hidden=!!h;
+}
+function show(t,body,foot){const d=document.getElementById('drw');d.innerHTML=`<header><b>${t}</b><button class="btn" onclick="closeD()">✕</button></header><div class="b">${body}</div><footer>${foot}</footer>`;d.style.display='flex';document.getElementById('back').style.display='block'}
+function closeD(){document.getElementById('drw').style.display='none';document.getElementById('back').style.display='none'}
+function openB(id){const b=B[id];show(b.n,`<div><span class="tag ${st(b)}">${st(b)}</span> <span class="mut">${b.c}</span></div><label>Previsto (R$)<input value="${b.p}"></label><label>Observação<input></label><label>Novo pagamento (R$)<input placeholder="${bal(b)}"></label>`,'<button class="btn" onclick="closeD()">Fechar</button><button class="btn f">Registrar pagamento</button>')}
+function openI(n){const i=INC.find(x=>x.n===n);show('Editar receita',`<label>Descrição<input value="${i.n}"></label><label>Valor (R$)<input value="${i.v}"></label><label><span><input type="checkbox" ${i.r?'checked':''}> Recebida</span></label>`,'<button class="btn" onclick="closeD()">Excluir</button><button class="btn f">Salvar</button>')}
+draw();
+</script>
+</body>
+</html>

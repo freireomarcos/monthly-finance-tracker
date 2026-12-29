@@ -1,0 +1,63 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ConfigService } from './config.service';
+import { CategoryReportLine, MonthDetail, MonthSummary, PaymentRequest } from './models';
+
+@Injectable({ providedIn: 'root' })
+export class MonthsApi {
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(ConfigService);
+
+  list(): Observable<MonthSummary[]> {
+    return this.http.get<MonthSummary[]>(this.config.apiUrl('api/months'));
+  }
+
+  get(competence: string): Observable<MonthDetail> {
+    return this.http.get<MonthDetail>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}`));
+  }
+
+  categories(competence: string): Observable<CategoryReportLine[]> {
+    return this.http.get<CategoryReportLine[]>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/categories`));
+  }
+
+  open(): Observable<string> {
+    return this.http.post<string>(this.config.apiUrl('api/months/open'), {});
+  }
+
+  addBill(competence: string, userBillId: string, plannedAmount: number): Observable<void> {
+    return this.http.post<void>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/bills`), { userBillId, plannedAmount });
+  }
+
+  updateBill(id: string, plannedAmount: number, notes: string | null): Observable<void> {
+    return this.http.put<void>(this.config.apiUrl(`api/monthly-bills/${id}`), { plannedAmount, notes });
+  }
+
+  removeBill(id: string): Observable<void> {
+    return this.http.delete<void>(this.config.apiUrl(`api/monthly-bills/${id}`));
+  }
+
+  registerPayment(billId: string, request: PaymentRequest): Observable<void> {
+    return this.http.post<void>(this.config.apiUrl(`api/monthly-bills/${billId}/payments`), request);
+  }
+
+  removePayment(id: string): Observable<void> {
+    return this.http.delete<void>(this.config.apiUrl(`api/payments/${id}`));
+  }
+
+  addIncome(competence: string, description: string, amount: number): Observable<void> {
+    return this.http.post<void>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/incomes`), { description, amount });
+  }
+
+  updateIncome(id: string, description: string, amount: number): Observable<void> {
+    return this.http.put<void>(this.config.apiUrl(`api/incomes/${id}`), { description, amount });
+  }
+
+  setIncomeReceived(id: string, isReceived: boolean): Observable<void> {
+    return this.http.patch<void>(this.config.apiUrl(`api/incomes/${id}/received`), { isReceived });
+  }
+
+  removeIncome(id: string): Observable<void> {
+    return this.http.delete<void>(this.config.apiUrl(`api/incomes/${id}`));
+  }
+}
