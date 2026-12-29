@@ -4,7 +4,7 @@ namespace MonthlyFinance.Contracts.Rules;
 
 public sealed record BillAmounts(decimal Planned, decimal Paid);
 
-public sealed record IncomeAmount(decimal Amount, bool IsReceived);
+public sealed record IncomeAmount(decimal Amount);
 
 public static class MonthTotals
 {
@@ -23,13 +23,11 @@ public static class MonthTotals
         }
 
         var incomePlanned = 0m;
-        var incomeReceived = 0m;
         foreach (var income in incomes)
         {
             incomePlanned += income.Amount;
-            incomeReceived += income.IsReceived ? income.Amount : 0m;
         }
 
-        return new MonthTotalsDto(planned, paid, due, surplus, incomePlanned, incomeReceived, incomePlanned - planned - surplus);
+        return new MonthTotalsDto(planned, paid, due, surplus, incomePlanned, incomePlanned - planned - surplus);
     }
 }

@@ -11,7 +11,6 @@ internal static class IncomesRegistration
         services.AddScoped<IIncomeRepository, IncomeRepository>();
         services.AddScoped<CreateIncomeHandler>();
         services.AddScoped<UpdateIncomeHandler>();
-        services.AddScoped<SetIncomeReceivedHandler>();
         services.AddScoped<RemoveIncomeHandler>();
         services.AddScoped<IValidator<IncomeRequest>, IncomeRequestValidator>();
 

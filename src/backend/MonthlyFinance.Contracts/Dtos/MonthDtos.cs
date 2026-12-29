@@ -8,7 +8,6 @@ public sealed record MonthTotalsDto(
     decimal Due,
     decimal Surplus,
     decimal IncomePlanned,
-    decimal IncomeReceived,
     decimal Projected);
 
 public sealed record MonthSummaryDto(DateOnly Competence, MonthTotalsDto Totals);
@@ -32,7 +31,7 @@ public sealed record MonthBillDto(
     DateOnly? DueDate,
     IReadOnlyList<PaymentDto> Payments);
 
-public sealed record IncomeDto(Guid Id, string Description, decimal Amount, bool IsReceived);
+public sealed record IncomeDto(Guid Id, string Description, decimal Amount);
 
 public sealed record MonthDetailDto(
     DateOnly Competence,
@@ -48,7 +47,5 @@ public sealed record UpdateMonthlyBillRequest(decimal PlannedAmount, string? Not
 public sealed record RegisterPaymentRequest(decimal Amount, DateOnly PaidAt, int PaymentMethodId, string? Notes);
 
 public sealed record IncomeRequest(string Description, decimal Amount);
-
-public sealed record SetReceivedRequest(bool IsReceived);
 
 public sealed record CategoryReportLineDto(int BillCategoryId, string BillCategoryName, decimal Planned, decimal Paid, decimal Due, decimal Surplus);

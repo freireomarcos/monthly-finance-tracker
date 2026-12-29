@@ -22,7 +22,7 @@ public class MonthReader : IMonthReader
             LEFT JOIN Payments p ON p.MonthlyBillId = b.Id
             WHERE b.UserId = @UserId
             GROUP BY b.Id, b.Competence, b.PlannedAmount;
-            SELECT Competence, Amount, IsReceived FROM Incomes WHERE UserId = @UserId;
+            SELECT Competence, Amount FROM Incomes WHERE UserId = @UserId;
             """;
 
         using var connection = _connections.CreateConnection();
@@ -33,7 +33,7 @@ public class MonthReader : IMonthReader
         return bills.Select(b => b.Competence).Distinct().OrderByDescending(c => c)
             .Select(competence => new MonthSummaryDto(competence, MonthTotals.Compute(
                 bills.Where(b => b.Competence == competence).Select(b => new BillAmounts(b.PlannedAmount, b.PaidAmount)),
-                incomes.Where(i => i.Competence == competence).Select(i => new IncomeAmount(i.Amount, i.IsReceived)))))
+                incomes.Where(i => i.Competence == competence).Select(i => new IncomeAmount(i.Amount)))))
             .ToList();
     }
 
@@ -53,7 +53,7 @@ public class MonthReader : IMonthReader
             JOIN PaymentMethods m ON m.Id = p.PaymentMethodId
             WHERE b.UserId = @UserId AND b.Competence = @Competence
             ORDER BY p.PaidAt, p.Id;
-            SELECT Id, Description, Amount, IsReceived
+            SELECT Id, Description, Amount
             FROM Incomes
             WHERE UserId = @UserId AND Competence = @Competence
             ORDER BY Id;
@@ -73,7 +73,7 @@ public class MonthReader : IMonthReader
         var bills = rows.Select(row => ToBill(row, competence, payments.Where(p => p.MonthlyBillId == row.Id).ToList())).ToList();
         var totals = MonthTotals.Compute(
             bills.Select(b => new BillAmounts(b.PlannedAmount, b.PaidAmount)),
-            incomes.Select(i => new IncomeAmount(i.Amount, i.IsReceived)));
+            incomes.Select(i => new IncomeAmount(i.Amount)));
 
         return new MonthDetailDto(competence, CompetenceRules.IsEditable(competence, latest), totals, bills, incomes);
     }
@@ -110,7 +110,6 @@ public class MonthReader : IMonthReader
     {
         public DateOnly Competence { get; set; }
         public decimal Amount { get; set; }
-        public bool IsReceived { get; set; }
     }
 
     private sealed class BillRow

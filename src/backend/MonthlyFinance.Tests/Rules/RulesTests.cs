@@ -71,7 +71,7 @@ public class MonthTotalsTests
     public void Compute_sums_bills_and_incomes_and_projects_balance()
     {
         var bills = new[] { new BillAmounts(100m, 100m), new BillAmounts(200m, 50m), new BillAmounts(300m, 330m) };
-        var incomes = new[] { new IncomeAmount(1000m, true), new IncomeAmount(500m, false) };
+        var incomes = new[] { new IncomeAmount(1000m), new IncomeAmount(500m) };
 
         var totals = MonthTotals.Compute(bills, incomes);
 
@@ -80,7 +80,6 @@ public class MonthTotalsTests
         Assert.Equal(150m, totals.Due);
         Assert.Equal(30m, totals.Surplus);
         Assert.Equal(1500m, totals.IncomePlanned);
-        Assert.Equal(1000m, totals.IncomeReceived);
         Assert.Equal(870m, totals.Projected);
     }
 

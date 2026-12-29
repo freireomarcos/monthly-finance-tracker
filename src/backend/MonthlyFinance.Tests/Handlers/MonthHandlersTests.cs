@@ -67,7 +67,7 @@ public class MonthHandlersTests
         internet.Payments.Add(new Payment { Id = Guid.NewGuid(), MonthlyBillId = internet.Id, Amount = 120m });
         _store.AddMonthlyBill(inactive, Dec, 800m);
         inactive.IsActive = false;
-        _store.Incomes.Add(new Income { Id = Guid.NewGuid(), UserId = User, Competence = Dec, Description = "Salário", Amount = 5000m, IsReceived = true });
+        _store.Incomes.Add(new Income { Id = Guid.NewGuid(), UserId = User, Competence = Dec, Description = "Salário", Amount = 5000m });
 
         var result = await OpenHandler().Handle(User, CancellationToken.None);
 
@@ -79,9 +79,8 @@ public class MonthHandlersTests
         Assert.Empty(cloned.Payments);
         Assert.Null(cloned.Notes);
         var income = Assert.Single(_store.Incomes, i => i.Competence == Jan);
-        Assert.False(income.IsReceived);
         Assert.Equal(5000m, income.Amount);
-        Assert.Single(_store.Incomes, i => i.Competence == Dec && i.IsReceived);
+        Assert.Single(_store.Incomes, i => i.Competence == Dec);
     }
 
     [Fact]
