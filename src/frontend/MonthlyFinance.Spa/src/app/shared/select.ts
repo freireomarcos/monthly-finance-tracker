@@ -36,6 +36,10 @@ const SEARCH_THRESHOLD = 7;
       width: 100%;
     }
 
+    app-select .p-select-label {
+      min-height: 1.5em;
+    }
+
     app-select .select-meta {
       margin-left: 6px;
       font-size: 12px;
@@ -61,7 +65,7 @@ const SEARCH_THRESHOLD = 7;
         (ngModelChange)="value.set($event)"
         [filter]="showSearch()"
         filterBy="label"
-        [placeholder]="label() ? ' ' : placeholder()"
+        [placeholder]="label() ? blank : placeholder()"
         [disabled]="disabled()"
         [ariaLabel]="ariaLabel() ?? undefined"
         [class]="styleClass()"
@@ -96,5 +100,6 @@ export class Select<T> {
   readonly ariaLabel = input<string | null>(null);
   readonly styleClass = input('');
 
+  protected readonly blank = '\u00a0';
   protected readonly showSearch = computed(() => this.searchable() ?? this.options().length > SEARCH_THRESHOLD);
 }

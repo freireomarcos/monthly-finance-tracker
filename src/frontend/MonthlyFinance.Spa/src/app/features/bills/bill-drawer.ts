@@ -15,12 +15,12 @@ import { InputText } from 'primeng/inputtext';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 import { Checkbox } from 'primeng/checkbox';
-import { InputNumber } from 'primeng/inputnumber';
+import { DatePicker } from 'primeng/datepicker';
 
 @Component({
   selector: 'app-bill-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Checkbox, FormsModule, ToggleSwitch, InputText, Field, ButtonModule, InputNumber, Alert, Drawer, Select, MoneyMask],
+  imports: [Checkbox, FormsModule, ToggleSwitch, InputText, Field, ButtonModule, DatePicker, Alert, Drawer, Select, MoneyMask],
   styles: `
     .pair {
       display: grid;
@@ -37,7 +37,7 @@ import { InputNumber } from 'primeng/inputnumber';
       <p class="drawer-ajuda">A conta fica no seu cadastro e entra em cada mês novo. O valor padrão só vale para contas novas.</p>
       <div class="pair">
         <app-field label="Nome da conta *"><input pInputText type="text" maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" /></app-field>
-        <app-field label="Vencimento (dia do mês)"><p-inputnumber [ngModel]="dueDay()" (ngModelChange)="dueDay.set($event)" [min]="1" [max]="31" [useGrouping]="false" placeholder="Opcional" [showClear]="true" /></app-field>
+        <app-field label="Vencimento (dia do mês)"><p-datepicker [ngModel]="dueDate()" (ngModelChange)="setDueDate($event)" dateFormat="dd" [showIcon]="true" [showClear]="true" [readonlyInput]="true" placeholder="Opcional" appendTo="body" /></app-field>
       </div>
       <div class="pair">
         <app-select label="Categoria *" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event)" />
@@ -79,6 +79,11 @@ export class BillDrawer implements OnInit {
   protected readonly amount = signal('');
   protected readonly notes = signal('');
   protected readonly dueDay = signal<number | null>(null);
+  protected readonly dueDate = computed(() => {
+    const day = this.dueDay();
+    const now = new Date();
+    return day === null ? null : new Date(now.getFullYear(), now.getMonth(), day);
+  });
   protected readonly institution = signal('');
   protected readonly rateText = signal('');
   protected readonly isInvestment = computed(() => this.categories().find((category) => category.id === this.categoryId())?.isInvestment ?? false);
@@ -102,6 +107,10 @@ export class BillDrawer implements OnInit {
     this.institution.set(bill?.institution ?? '');
     this.rateText.set(bill?.rateText ?? '');
     this.active.set(bill?.isActive ?? true);
+  }
+
+  protected setDueDate(date: Date | null): void {
+    this.dueDay.set(date ? date.getDate() : null);
   }
 
   protected async save(): Promise<void> {
