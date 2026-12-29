@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import type { EChartsCoreOption } from 'echarts/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
-import { average, commitmentLevel, commitmentPercent, monthShort, nextCompetences, share, variation } from '../../core/charts-rules';
+import { HIGH_LIMIT, WARN_LIMIT, average, commitmentLevel, commitmentPercent, monthShort, nextCompetences, share, variation } from '../../core/charts-rules';
 import { competenceLabel } from '../../core/competence-rules';
 import { CategoryReportLine, MonthSummary } from '../../core/models';
 import { MonthsApi } from '../../core/months.api';
@@ -33,6 +33,16 @@ function money(value: unknown): string {
 
 function compact(value: number): string {
   return money(value).replace(',00', '');
+}
+
+function levelColor(percent: number | null, error: string): string {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (percent === null) {
+    return dark ? '#94A3B8' : '#64748B';
+  }
+
+  const level = commitmentLevel(percent);
+  return level === 'good' ? (dark ? '#4ADE80' : '#15803D') : level === 'warn' ? (dark ? '#FBBF24' : '#D97706') : error;
 }
 
 function percentText(value: number, digits = 0): string {
@@ -190,6 +200,28 @@ function percentText(value: number, digits = 0): string {
       margin-bottom: 16px;
     }
 
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: var(--app-on-surface-variant);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -314,7 +346,12 @@ function percentText(value: number, digits = 0): string {
         @case ('overview') {
           <div class="grid">
             <app-section-card class="wide" heading="Comprometimento da renda por mês">
-              <p class="about">Parte da renda que vai para as contas. Em vermelho, o mês mais caro; barras claras, a projeção pela média dos últimos 3 meses; linha tracejada, 100% da renda.</p>
+              <p class="about">Parte da renda que vai para as contas em cada mês. Barras claras e tracejadas são a projeção pela média dos últimos 3 meses; a linha tracejada marca 100% da renda.</p>
+              <div class="legend" aria-label="Faixas de comprometimento">
+                <span><i class="dot good"></i>Até {{ warnLimit }}%: confortável</span>
+                <span><i class="dot warn"></i>{{ warnLimit }}% a {{ highLimit }}%: atenção</span>
+                <span><i class="dot high"></i>Acima de {{ highLimit }}%: alto</span>
+              </div>
               <app-chart [option]="commitmentOption()" [height]="280" />
             </app-section-card>
 
@@ -391,6 +428,8 @@ export class ChartsPage implements OnInit {
     return index > 0 ? this.points()[index - 1] : null;
   });
 
+  protected readonly warnLimit = WARN_LIMIT;
+  protected readonly highLimit = HIGH_LIMIT;
   protected readonly viewOptions = [
     { label: 'Visão geral', value: 'overview' },
     { label: 'Categorias', value: 'categories' },
@@ -533,7 +572,6 @@ export class ChartsPage implements OnInit {
     const points = this.points();
     const latest = this.latest();
     const colors = chartColors();
-    const top = this.peak();
     const future = latest ? nextCompetences(latest.competence, PROJECTION_MONTHS) : [];
     const projection = this.projection();
     const projectedValue = commitmentPercent(projection.planned, projection.income);
@@ -541,14 +579,15 @@ export class ChartsPage implements OnInit {
     const real = [
       ...points.map((point) => {
         const value = commitmentPercent(point.totals.planned, point.totals.incomePlanned) ?? 0;
-        return { value: Number(value.toFixed(1)), itemStyle: point.competence === top?.competence ? { color: colors.error } : {} };
+        return { value: Number(value.toFixed(1)), itemStyle: { color: levelColor(commitmentPercent(point.totals.planned, point.totals.incomePlanned), colors.error) } };
       }),
       ...future.map(() => null)
     ];
-    const projected = [...points.map(() => null), ...future.map(() => (projectedValue === null ? null : Number(projectedValue.toFixed(1))))];
+    const projectedColor = levelColor(projectedValue, colors.error);
+    const projected = [...points.map(() => null), ...future.map(() => (projectedValue === null ? null : { value: Number(projectedValue.toFixed(1)), itemStyle: { color: projectedColor, borderColor: projectedColor } }))];
     return {
       grid: { left: 48, right: 16, top: 44, bottom: 28 },
-      legend: { top: 0, right: 0 },
+      legend: { show: false },
       tooltip: { trigger: 'axis', formatter: (items: { dataIndex: number }[]) => {
         const index = items[0].dataIndex;
         if (index >= points.length) {
@@ -576,7 +615,7 @@ export class ChartsPage implements OnInit {
           type: 'bar',
           barMaxWidth: 40,
           barGap: '-100%',
-          itemStyle: { opacity: 0.4, borderColor: colors.palette[0], borderWidth: 1, borderType: 'dashed' },
+          itemStyle: { opacity: 0.4, borderWidth: 1, borderType: 'dashed' },
           label: { show: true, position: 'top', formatter: (item: { value: number }) => percentText(item.value), fontSize: 11 },
           data: projected
         }
