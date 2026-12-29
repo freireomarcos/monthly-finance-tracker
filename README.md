@@ -90,3 +90,7 @@ The Angular tests run with `npm test` inside `src/frontend/MonthlyFinance.Spa`. 
 - `UserId` comes only from the token. A resource that belongs to another user is answered as not found.
 - A role change only takes effect after the token is renewed (up to 15 minutes) or after signing in again.
 - Cards and operation types exist in the database and API, but are not in the menu yet.
+
+## License
+
+MIT, see `LICENSE`.
