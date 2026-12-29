@@ -14,6 +14,10 @@ public interface IMonthlyBillRepository
 
     Task<Payment?> GetPaymentAsync(Guid userId, Guid paymentId, CancellationToken ct);
 
+    Task<Withdrawal?> GetWithdrawalAsync(Guid userId, Guid withdrawalId, CancellationToken ct);
+
+    Task<decimal> TotalInvestedAsync(Guid userId, Guid userBillId, CancellationToken ct);
+
     void Add(MonthlyBill bill);
 
     void AddRange(IEnumerable<MonthlyBill> bills);
@@ -23,6 +27,10 @@ public interface IMonthlyBillRepository
     void AddPayment(Payment payment);
 
     void RemovePayment(Payment payment);
+
+    void AddWithdrawal(Withdrawal withdrawal);
+
+    void RemoveWithdrawal(Withdrawal withdrawal);
 
     Task SaveAsync(CancellationToken ct);
 }

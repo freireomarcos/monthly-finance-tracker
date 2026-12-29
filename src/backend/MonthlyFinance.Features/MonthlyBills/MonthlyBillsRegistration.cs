@@ -20,9 +20,12 @@ internal static class MonthlyBillsRegistration
         services.AddScoped<RemoveMonthlyBillHandler>();
         services.AddScoped<RegisterPaymentHandler>();
         services.AddScoped<RemovePaymentHandler>();
+        services.AddScoped<RegisterWithdrawalHandler>();
+        services.AddScoped<RemoveWithdrawalHandler>();
         services.AddScoped<IValidator<AddMonthlyBillRequest>, AddMonthlyBillRequestValidator>();
         services.AddScoped<IValidator<UpdateMonthlyBillRequest>, UpdateMonthlyBillRequestValidator>();
         services.AddScoped<IValidator<RegisterPaymentRequest>, RegisterPaymentRequestValidator>();
+        services.AddScoped<IValidator<RegisterWithdrawalRequest>, RegisterWithdrawalRequestValidator>();
 
         return services;
     }

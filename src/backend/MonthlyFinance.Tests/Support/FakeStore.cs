@@ -127,6 +127,28 @@ public sealed class FakeMonthlyBillRepository : IMonthlyBillRepository
         _store.MonthlyBills.Remove(bill);
     }
 
+    public Task<Withdrawal?> GetWithdrawalAsync(Guid userId, Guid withdrawalId, CancellationToken ct)
+    {
+        var withdrawal = _store.MonthlyBills.Where(b => b.UserId == userId).SelectMany(b => b.Withdrawals).FirstOrDefault(w => w.Id == withdrawalId);
+        return Task.FromResult(withdrawal);
+    }
+
+    public Task<decimal> TotalInvestedAsync(Guid userId, Guid userBillId, CancellationToken ct)
+    {
+        var bills = _store.MonthlyBills.Where(b => b.UserId == userId && b.UserBillId == userBillId).ToList();
+        return Task.FromResult(bills.Sum(b => b.Payments.Sum(p => p.Amount)) - bills.Sum(b => b.Withdrawals.Sum(w => w.Amount)));
+    }
+
+    public void AddWithdrawal(Withdrawal withdrawal)
+    {
+        _store.MonthlyBills.First(b => b.Id == withdrawal.MonthlyBillId).Withdrawals.Add(withdrawal);
+    }
+
+    public void RemoveWithdrawal(Withdrawal withdrawal)
+    {
+        _store.MonthlyBills.First(b => b.Id == withdrawal.MonthlyBillId).Withdrawals.Remove(withdrawal);
+    }
+
     public void AddPayment(Payment payment)
     {
         _store.MonthlyBills.First(b => b.Id == payment.MonthlyBillId).Payments.Add(payment);

@@ -1,6 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, tap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { formatDay, fromIsoDate, toIsoDate, today } from '../../core/competence-rules';
 import { MonthsApi } from '../../core/months.api';
@@ -185,11 +185,47 @@ import { FormsModule } from '@angular/forms';
           <button pButton type="button" [disabled]="busy() || !paymentValid()" (click)="registerPayment()">{{ bill().isInvestment ? 'Registrar aporte' : 'Marcar como pago' }}</button>
         </div>
       }
+      @if (bill().isInvestment && (editable() || bill().withdrawals.length > 0)) {
+        <hr class="drawer-section" />
+        <h3 class="drawer-subtitle">Resgates</h3>
+        @if (bill().withdrawals.length === 0) {
+          <p class="drawer-ajuda">Nenhum resgate neste mês.</p>
+        } @else {
+          <p-table [value]="bill().withdrawals">
+            <ng-template #header>
+              <tr><th>Data</th><th>Observação</th><th class="num">Valor</th><th class="num">Desfazer</th></tr>
+            </ng-template>
+            <ng-template #body let-withdrawal>
+              <tr>
+                <td>{{ day(withdrawal.date) }}</td>
+                <td>{{ withdrawal.notes }}</td>
+                <td class="num">{{ withdrawal.amount | currency: 'BRL' }}</td>
+                <td class="num">
+                  @if (editable()) {
+                    <button pButton variant="text" severity="secondary" appIconBtn type="button" class="undo" pTooltip="Desfazer este resgate" aria-label="Desfazer este resgate" [disabled]="busy()" (click)="removeWithdrawal(withdrawal.id)"><app-icon name="undo" /></button>
+                  }
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+        @if (editable()) {
+          <p class="drawer-ajuda">Retirada de dinheiro da aplicação. Reduz o total investido e não muda o saldo do mês.</p>
+          <div class="row2">
+            <app-field label="Valor do resgate (R$) *"><input pInputText type="text" inputmode="decimal" appMoney [value]="withdrawalAmount()" (input)="withdrawalAmount.set($any($event.target).value)" /></app-field>
+            <app-field label="Data *"><p-datepicker [ngModel]="withdrawalDateValue()" (ngModelChange)="withdrawalDate.set($event ? toIso($event) : '')" dateFormat="dd/mm/yy" [showIcon]="true" placeholder="dd/mm/aaaa" appendTo="body" /></app-field>
+          </div>
+          <app-field label="Observação"><input pInputText type="text" maxlength="500" [value]="withdrawalNotes()" (input)="withdrawalNotes.set($any($event.target).value)" /></app-field>
+          <div class="actions">
+            <button pButton variant="outlined" severity="secondary" type="button" [disabled]="busy() || !withdrawalValid()" (click)="registerWithdrawal()">Registrar resgate</button>
+          </div>
+        }
+      }
       @if (editable()) {
         <ng-container drawer-footer>
-          <button pButton variant="text" severity="secondary" class="btn-danger drawer-footer-start" type="button" [disabled]="busy() || bill().payments.length > 0" (click)="confirmRemove.set(true)">Remover do mês</button>
-          @if (bill().payments.length > 0) {
-            <span class="drawer-ajuda">Para remover a conta do mês, desfaça antes os pagamentos.</span>
+          <button pButton variant="text" severity="secondary" class="btn-danger drawer-footer-start" type="button" [disabled]="busy() || bill().payments.length > 0 || bill().withdrawals.length > 0" (click)="confirmRemove.set(true)">Remover do mês</button>
+          @if (bill().payments.length > 0 || bill().withdrawals.length > 0) {
+            <span class="drawer-ajuda">Para remover a conta do mês, desfaça antes os pagamentos e resgates.</span>
           }
         </ng-container>
       }
@@ -221,6 +257,10 @@ export class BillPaymentsDrawer implements OnInit {
   protected readonly paymentDateValue = computed(() => fromIsoDate(this.paymentDate()));
   protected readonly methodId = signal<number | null>(1);
   protected readonly paymentNotes = signal('');
+  protected readonly withdrawalAmount = signal('');
+  protected readonly withdrawalDate = signal(today());
+  protected readonly withdrawalDateValue = computed(() => fromIsoDate(this.withdrawalDate()));
+  protected readonly withdrawalNotes = signal('');
   protected readonly planned = signal('');
   protected readonly notes = signal('');
   protected readonly busy = signal(false);
@@ -232,6 +272,7 @@ export class BillPaymentsDrawer implements OnInit {
   protected readonly methodOptions = computed<SelectOption<number>[]>(() => this.paymentMethods()
       .filter((method) => method.isActive)
       .map((method) => ({ value: method.id, label: method.name })));
+  protected readonly withdrawalValid = computed(() => parseAmount(this.withdrawalAmount()) > 0 && this.withdrawalDate().length > 0);
   protected readonly paymentValid = computed(() => parseAmount(this.paymentAmount()) > 0 && this.paymentDate().length > 0 && this.methodId() !== null);
   protected readonly dataValid = computed(() => parseAmount(this.planned()) >= 0);
   private readonly shownPlanned = computed(() => {
@@ -276,6 +317,27 @@ export class BillPaymentsDrawer implements OnInit {
         notes: this.paymentNotes().trim() || null
       })
     );
+  }
+
+  protected registerWithdrawal(): Promise<void> {
+    return this.run('Resgate registrado.', () =>
+      this.api
+        .registerWithdrawal(this.bill().id, {
+          amount: parseAmount(this.withdrawalAmount()),
+          date: this.withdrawalDate(),
+          notes: this.withdrawalNotes().trim() || null
+        })
+        .pipe(
+          tap(() => {
+            this.withdrawalAmount.set('');
+            this.withdrawalNotes.set('');
+          })
+        )
+    );
+  }
+
+  protected removeWithdrawal(id: string): Promise<void> {
+    return this.run('Resgate desfeito.', () => this.api.removeWithdrawal(id));
   }
 
   protected removePayment(id: string): Promise<void> {

@@ -21,6 +21,16 @@ public class UpdateMonthlyBillRequestValidator : AbstractValidator<UpdateMonthly
     }
 }
 
+public class RegisterWithdrawalRequestValidator : AbstractValidator<RegisterWithdrawalRequest>
+{
+    public RegisterWithdrawalRequestValidator()
+    {
+        RuleFor(r => r.Amount).GreaterThan(0).WithMessage("O valor do resgate deve ser maior que zero.");
+        RuleFor(r => r.Date).NotEqual(default(DateOnly)).WithMessage("Informe a data do resgate.");
+        RuleFor(r => r.Notes).MaximumLength(500).WithMessage("A observação deve ter até 500 caracteres.");
+    }
+}
+
 public class RegisterPaymentRequestValidator : AbstractValidator<RegisterPaymentRequest>
 {
     public RegisterPaymentRequestValidator()

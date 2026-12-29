@@ -55,6 +55,8 @@ public sealed record UpdateMonthlyBillRequest(decimal PlannedAmount, string? Not
 
 public sealed record RegisterPaymentRequest(decimal Amount, DateOnly PaidAt, int PaymentMethodId, string? Notes);
 
+public sealed record RegisterWithdrawalRequest(decimal Amount, DateOnly Date, string? Notes);
+
 public sealed record IncomeRequest(string Description, decimal Amount);
 
 public sealed record CategoryReportLineDto(int BillCategoryId, string BillCategoryName, decimal Planned, decimal Paid, decimal Due, decimal Surplus, bool IsInvestment = false);

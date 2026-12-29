@@ -28,6 +28,20 @@ public class MonthlyBillsController : ApiControllerBase
         return result.ToActionResult();
     }
 
+    [HttpPost("monthly-bills/{id:guid}/withdrawals")]
+    public async Task<ActionResult> RegisterWithdrawal(Guid id, RegisterWithdrawalRequest request, [FromServices] RegisterWithdrawalHandler handler, CancellationToken ct)
+    {
+        var result = await handler.Handle(CurrentUserId, id, request, ct);
+        return result.ToActionResult();
+    }
+
+    [HttpDelete("withdrawals/{id:guid}")]
+    public async Task<ActionResult> RemoveWithdrawal(Guid id, [FromServices] RemoveWithdrawalHandler handler, CancellationToken ct)
+    {
+        var result = await handler.Handle(CurrentUserId, id, ct);
+        return result.ToActionResult();
+    }
+
     [HttpDelete("payments/{id:guid}")]
     public async Task<ActionResult> RemovePayment(Guid id, [FromServices] RemovePaymentHandler handler, CancellationToken ct)
     {

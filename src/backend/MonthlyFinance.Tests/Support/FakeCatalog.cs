@@ -10,6 +10,7 @@ public sealed class FakeCatalogReadPort : ICatalogReadPort
     public const int ActiveCategory = 1;
     public const int OtherActiveCategory = 8;
     public const int InactiveCategory = 99;
+    public const int InvestmentCategory = 12;
     public const int ActiveMethod = 1;
     public const int InactiveMethod = 2;
     public const int ActiveTemplate = 5;
@@ -22,7 +23,8 @@ public sealed class FakeCatalogReadPort : ICatalogReadPort
             {
                 new BillCategoryDto(ActiveCategory, "Moradia", 1, true),
                 new BillCategoryDto(OtherActiveCategory, "Educação", 8, true),
-                new BillCategoryDto(InactiveCategory, "Antiga", 99, false)
+                new BillCategoryDto(InactiveCategory, "Antiga", 99, false),
+                new BillCategoryDto(InvestmentCategory, "Investimentos", 12, true, true)
             },
             new[]
             {

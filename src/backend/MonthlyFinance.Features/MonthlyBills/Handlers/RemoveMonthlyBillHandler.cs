@@ -5,7 +5,7 @@ namespace MonthlyFinance.Features.MonthlyBills;
 
 public class RemoveMonthlyBillHandler
 {
-    public const string HasPaymentsMessage = "Não é possível remover do mês uma conta com pagamentos.";
+    public const string HasPaymentsMessage = "Não é possível remover do mês uma conta com pagamentos ou resgates.";
 
     private readonly IMonthlyBillRepository _bills;
     private readonly MonthGuard _guard;
@@ -30,7 +30,7 @@ public class RemoveMonthlyBillHandler
             return editable;
         }
 
-        if (bill.Payments.Count > 0)
+        if (bill.Payments.Count > 0 || bill.Withdrawals.Count > 0)
         {
             return Result.Fail(HasPaymentsMessage);
         }

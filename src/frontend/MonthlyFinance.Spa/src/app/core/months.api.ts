@@ -45,6 +45,14 @@ export class MonthsApi {
     return this.http.delete<void>(this.config.apiUrl(`api/payments/${id}`));
   }
 
+  registerWithdrawal(billId: string, request: { amount: number; date: string; notes: string | null }): Observable<void> {
+    return this.http.post<void>(this.config.apiUrl(`api/monthly-bills/${billId}/withdrawals`), request);
+  }
+
+  removeWithdrawal(id: string): Observable<void> {
+    return this.http.delete<void>(this.config.apiUrl(`api/withdrawals/${id}`));
+  }
+
   addIncome(competence: string, description: string, amount: number): Observable<void> {
     return this.http.post<void>(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/incomes`), { description, amount });
   }

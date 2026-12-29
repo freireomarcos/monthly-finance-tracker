@@ -529,7 +529,7 @@ function columnOf(bill: MonthBill): ColumnKey {
                       @if (column.key !== 'paid') {
                         <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Marcar como pago" aria-label="Marcar como pago" (click)="openDrawer(card.bill.id, 'payment'); $event.stopPropagation()"><app-icon name="check" /></button>
                       }
-                      <button pButton variant="text" severity="secondary" appIconBtn type="button" [pTooltip]="card.bill.payments.length > 0 ? 'Desfaça os pagamentos para remover do mês' : 'Remover do mês'" aria-label="Remover do mês" [disabled]="card.bill.payments.length > 0" (click)="billRemoving.set(card.bill); $event.stopPropagation()"><app-icon name="trash" /></button>
+                      <button pButton variant="text" severity="secondary" appIconBtn type="button" [pTooltip]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0 ? 'Desfaça os pagamentos e resgates para remover do mês' : 'Remover do mês'" aria-label="Remover do mês" [disabled]="card.bill.payments.length > 0 || card.bill.withdrawals.length > 0" (click)="billRemoving.set(card.bill); $event.stopPropagation()"><app-icon name="trash" /></button>
                     </span>
                   }
                 </div>
