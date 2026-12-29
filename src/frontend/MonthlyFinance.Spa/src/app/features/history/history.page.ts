@@ -66,8 +66,8 @@ interface OperationRow {
       <div class="stack">
         <app-section-card heading="Consolidado" [count]="months().length">
           <p-table [value]="months()">
-  <ng-template #header><tr><th>Mês</th><th class="num">Receita</th><th class="num">Despesa prevista</th><th class="num">Pago</th><th class="num">A pagar</th><th class="num">Acréscimos</th><th class="num">Saldo projetado</th></tr></ng-template>
-  <ng-template #body let-row><tr class="month-row"  (click)="select(row.competence)"><td>{{ label(row.competence) }}</td><td class="num">{{ row.totals.incomePlanned | currency: 'BRL' }}</td><td class="num">{{ row.totals.planned | currency: 'BRL' }}</td><td class="num">{{ row.totals.paid | currency: 'BRL' }}</td><td class="num">{{ row.totals.due | currency: 'BRL' }}</td><td class="num">{{ row.totals.surplus | currency: 'BRL' }}</td><td class="num" [class.negative]="row.totals.projected < 0">{{ row.totals.projected | currency: 'BRL' }}</td></tr></ng-template>
+  <ng-template #header><tr><th>Mês</th><th class="num">Receita</th><th class="num">Despesa prevista</th><th class="num">Pago</th><th class="num">A pagar</th><th class="num">Acréscimos</th><th class="num">Aportes</th><th class="num">Saldo projetado</th></tr></ng-template>
+  <ng-template #body let-row><tr class="month-row"  (click)="select(row.competence)"><td>{{ label(row.competence) }}</td><td class="num">{{ row.totals.incomePlanned | currency: 'BRL' }}</td><td class="num">{{ row.totals.planned | currency: 'BRL' }}</td><td class="num">{{ row.totals.paid | currency: 'BRL' }}</td><td class="num">{{ row.totals.due | currency: 'BRL' }}</td><td class="num">{{ row.totals.surplus | currency: 'BRL' }}</td><td class="num">{{ row.totals.investmentPlanned | currency: 'BRL' }}</td><td class="num" [class.negative]="row.totals.projected < 0">{{ row.totals.projected | currency: 'BRL' }}</td></tr></ng-template>
 </p-table>
         </app-section-card>
 

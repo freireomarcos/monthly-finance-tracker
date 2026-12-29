@@ -54,3 +54,12 @@ export function commitmentLevel(percent: number): CommitmentLevel {
 export function share(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0;
 }
+
+export function investmentRate(investmentPlanned: number, incomePlanned: number): number | null {
+  return incomePlanned > 0 ? (investmentPlanned / incomePlanned) * 100 : null;
+}
+
+export function runningTotals(deltas: number[]): number[] {
+  let total = 0;
+  return deltas.map((delta) => (total += delta));
+}

@@ -8,9 +8,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import type { EChartsCoreOption } from 'echarts/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
-import { HIGH_LIMIT, WARN_LIMIT, average, commitmentLevel, commitmentPercent, monthShort, nextCompetences, share, variation } from '../../core/charts-rules';
+import { HIGH_LIMIT, WARN_LIMIT, average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, runningTotals, share, variation } from '../../core/charts-rules';
 import { competenceLabel } from '../../core/competence-rules';
-import { CategoryReportLine, MonthSummary } from '../../core/models';
+import { CategoryReportLine, InvestmentSummary, MonthSummary } from '../../core/models';
+import { InvestmentsApi } from '../../core/investments.api';
 import { MonthsApi } from '../../core/months.api';
 import { Alert } from '../../shared/alert';
 import { Chart, chartColors } from '../../shared/chart';
@@ -33,6 +34,10 @@ function money(value: unknown): string {
 
 function compact(value: number): string {
   return money(value).replace(',00', '');
+}
+
+function expenseOnly(lines: CategoryReportLine[]): CategoryReportLine[] {
+  return lines.filter((line) => !line.isInvestment);
 }
 
 function levelColor(percent: number | null, error: string): string {
@@ -311,7 +316,7 @@ function percentText(value: number, digits = 0): string {
           <div class="metric">
             <div class="label">Saldo do mês</div>
             <div class="value" [class.negative]="balance() < 0" [class.positive]="balance() > 0">{{ balance() | currency: 'BRL' }}</div>
-            <div class="hint">Receitas {{ current.totals.incomePlanned | currency: 'BRL' }} · Contas {{ current.totals.planned | currency: 'BRL' }}</div>
+            <div class="hint">Receitas {{ current.totals.incomePlanned | currency: 'BRL' }} · Contas {{ current.totals.planned | currency: 'BRL' }} · Aportes {{ current.totals.investmentPlanned | currency: 'BRL' }}</div>
           </div>
 
           <div class="metric">
@@ -335,6 +340,7 @@ function percentText(value: number, digits = 0): string {
           <span>Comprometimento no mês anterior: <strong>{{ previousText() }}</strong></span>
           <span>Mês mais caro: <strong>{{ peakText() }}</strong></span>
           <span>Média: <strong>{{ averageText() }}</strong></span>
+          <span>Aportes do mês: <strong>{{ investmentText() }}</strong></span>
         </div>
       </p-card>
 
@@ -355,13 +361,18 @@ function percentText(value: number, digits = 0): string {
               <app-chart [option]="commitmentOption()" [height]="280" />
             </app-section-card>
 
-            <app-section-card heading="Receitas x contas por mês">
-              <p class="about">Quanto entra e quanto está previsto para sair em cada mês.</p>
-              <app-chart [option]="flowOption()" [height]="280" />
+            <app-section-card heading="Para onde vai a renda">
+              <p class="about">Contas, aportes e o que sobra de cada mês. A linha é a receita: barra acima dela significa que o mês fechou no vermelho.</p>
+              <app-chart [option]="allocationOption()" [height]="280" />
             </app-section-card>
 
-            <app-section-card heading="Saldo e projeção">
-              <p class="about">Receitas menos contas. Meses futuros usam a média dos últimos 3 meses.</p>
+            <app-section-card heading="Taxa de investimento">
+              <p class="about">Parte da renda que vai para aportes em cada mês.</p>
+              <app-chart [option]="investmentRateOption()" [height]="280" />
+            </app-section-card>
+
+            <app-section-card class="wide" heading="Saldo e projeção">
+              <p class="about">Receitas menos contas e aportes. Meses futuros usam a média dos últimos 3 meses.</p>
               <app-chart [option]="balanceOption()" [height]="280" />
             </app-section-card>
           </div>
@@ -402,6 +413,20 @@ function percentText(value: number, digits = 0): string {
               <p class="about">Quanto cada categoria pesou nos últimos meses.</p>
               <app-chart [option]="stackedOption()" [height]="320" />
             </app-section-card>
+
+            <app-section-card heading="Total investido acumulado">
+              <p class="about">Aportes menos resgates, somados mês a mês.</p>
+              <app-chart [option]="investedOption()" [height]="280" />
+            </app-section-card>
+
+            <app-section-card heading="Investido por instituição">
+              <p class="about">Onde está o dinheiro investido hoje.</p>
+              @if ((investments()?.byInstitution?.length ?? 0) === 0) {
+                <p class="muted">Nenhum valor investido ainda.</p>
+              } @else {
+                <app-chart [option]="institutionOption()" [height]="280" />
+              }
+            </app-section-card>
           </div>
         }
       }
@@ -412,6 +437,7 @@ function percentText(value: number, digits = 0): string {
 })
 export class ChartsPage implements OnInit {
   private readonly monthsApi = inject(MonthsApi);
+  private readonly investmentsApi = inject(InvestmentsApi);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -419,6 +445,7 @@ export class ChartsPage implements OnInit {
   protected readonly selected = signal<string | null>(null);
   protected readonly categories = signal<CategoryReportLine[]>([]);
   protected readonly history = signal<{ competence: string; lines: CategoryReportLine[] }[]>([]);
+  protected readonly investments = signal<InvestmentSummary | null>(null);
 
   protected readonly points = computed(() => [...this.months()].sort((a, b) => a.competence.localeCompare(b.competence)).slice(-MAX_MONTHS));
   protected readonly latest = computed(() => this.points().at(-1) ?? null);
@@ -436,7 +463,16 @@ export class ChartsPage implements OnInit {
     { label: 'Evolução', value: 'evolution' }
   ];
   protected readonly view = signal<'overview' | 'categories' | 'evolution'>('overview');
-  protected readonly balance = computed(() => (this.focus() ? this.focus()!.totals.incomePlanned - this.focus()!.totals.planned : 0));
+  protected readonly balance = computed(() => (this.focus() ? this.focus()!.totals.incomePlanned - this.focus()!.totals.planned - this.focus()!.totals.investmentPlanned : 0));
+  protected readonly investmentText = computed(() => {
+    const totals = this.focus()?.totals;
+    if (!totals || totals.investmentPlanned <= 0) {
+      return 'nenhum aporte previsto';
+    }
+
+    const rate = investmentRate(totals.investmentPlanned, totals.incomePlanned);
+    return `${compact(totals.investmentPlanned)}${rate === null ? '' : ` (${percentText(rate, 1)} da renda)`}`;
+  });
   protected readonly focusIndex = computed(() => this.points().findIndex((point) => point.competence === this.focus()?.competence));
   protected readonly canGoBack = computed(() => this.focusIndex() > 0);
   protected readonly canGoForward = computed(() => this.focusIndex() >= 0 && this.focusIndex() < this.points().length - 1);
@@ -565,7 +601,11 @@ export class ChartsPage implements OnInit {
 
   private readonly projection = computed(() => {
     const recent = this.recent();
-    return { income: average(recent.map((point) => point.totals.incomePlanned)), planned: average(recent.map((point) => point.totals.planned)) };
+    return {
+      income: average(recent.map((point) => point.totals.incomePlanned)),
+      planned: average(recent.map((point) => point.totals.planned)),
+      investment: average(recent.map((point) => point.totals.investmentPlanned))
+    };
   });
 
   protected readonly commitmentOption = computed<EChartsCoreOption>(() => {
@@ -678,8 +718,9 @@ export class ChartsPage implements OnInit {
     };
   });
 
-  protected readonly flowOption = computed<EChartsCoreOption>(() => {
+  protected readonly allocationOption = computed<EChartsCoreOption>(() => {
     const points = this.points();
+    const colors = chartColors();
     return {
       grid: { left: 64, right: 16, top: 40, bottom: 28 },
       legend: { top: 0, right: 0 },
@@ -687,9 +728,81 @@ export class ChartsPage implements OnInit {
       xAxis: { type: 'category', data: points.map((point) => monthShort(point.competence)) },
       yAxis: { type: 'value', axisLabel: { formatter: (value: number) => compact(value) } },
       series: [
-        { name: 'Receitas', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.incomePlanned) },
-        { name: 'Despesas previstas', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.planned) },
-        { name: 'Pago', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.paid) }
+        { name: 'Contas', type: 'bar', stack: 'renda', barMaxWidth: 36, data: points.map((point) => point.totals.planned) },
+        { name: 'Aportes', type: 'bar', stack: 'renda', barMaxWidth: 36, itemStyle: { color: colors.palette[2] }, data: points.map((point) => point.totals.investmentPlanned) },
+        { name: 'Sobra', type: 'bar', stack: 'renda', barMaxWidth: 36, itemStyle: { color: colors.palette[1], opacity: 0.45 }, data: points.map((point) => Math.max(0, point.totals.incomePlanned - point.totals.planned - point.totals.investmentPlanned)) },
+        { name: 'Receitas', type: 'line', symbolSize: 7, lineStyle: { width: 2, type: 'dashed' }, itemStyle: { color: colors.text }, data: points.map((point) => point.totals.incomePlanned) }
+      ]
+    };
+  });
+
+  protected readonly investmentRateOption = computed<EChartsCoreOption>(() => {
+    const points = this.points();
+    const colors = chartColors();
+    return {
+      grid: { left: 48, right: 16, top: 28, bottom: 28 },
+      tooltip: { trigger: 'axis', formatter: (items: { dataIndex: number }[]) => {
+        const point = points[items[0].dataIndex];
+        const rate = investmentRate(point.totals.investmentPlanned, point.totals.incomePlanned);
+        return `${monthShort(point.competence)}: ${rate === null ? 'sem receitas' : percentText(rate, 1)}<br/>Aportes ${money(point.totals.investmentPlanned)} · Receitas ${money(point.totals.incomePlanned)}`;
+      } },
+      xAxis: { type: 'category', data: points.map((point) => monthShort(point.competence)) },
+      yAxis: { type: 'value', axisLabel: { formatter: (value: number) => `${value}%` } },
+      series: [
+        {
+          name: 'Taxa de investimento',
+          type: 'bar',
+          barMaxWidth: 36,
+          itemStyle: { color: colors.palette[2] },
+          label: { show: true, position: 'top', fontSize: 11, formatter: (item: { value: number }) => (item.value > 0 ? percentText(item.value) : '') },
+          data: points.map((point) => Number((investmentRate(point.totals.investmentPlanned, point.totals.incomePlanned) ?? 0).toFixed(1)))
+        }
+      ]
+    };
+  });
+
+  protected readonly investedOption = computed<EChartsCoreOption>(() => {
+    const ordered = [...this.months()].sort((a, b) => a.competence.localeCompare(b.competence));
+    const accumulated = runningTotals(ordered.map((month) => month.totals.invested - month.totals.withdrawn));
+    const visible = ordered.slice(-MAX_MONTHS);
+    const values = accumulated.slice(-MAX_MONTHS);
+    const colors = chartColors();
+    return {
+      grid: { left: 64, right: 24, top: 28, bottom: 28 },
+      tooltip: { trigger: 'axis', valueFormatter: money },
+      xAxis: { type: 'category', boundaryGap: false, data: visible.map((month) => monthShort(month.competence)) },
+      yAxis: { type: 'value', axisLabel: { formatter: (value: number) => compact(value) } },
+      series: [
+        {
+          name: 'Total investido',
+          type: 'line',
+          symbolSize: 7,
+          lineStyle: { width: 2.5 },
+          itemStyle: { color: colors.palette[2] },
+          areaStyle: { opacity: 0.14 },
+          label: { show: true, position: 'top', fontSize: 11, formatter: (item: { dataIndex: number; value: number }) => (item.dataIndex === values.length - 1 ? compact(item.value) : '') },
+          data: values
+        }
+      ]
+    };
+  });
+
+  protected readonly institutionOption = computed<EChartsCoreOption>(() => {
+    const items = this.investments()?.byInstitution ?? [];
+    const total = items.reduce((sum, item) => sum + item.total, 0);
+    return {
+      tooltip: { trigger: 'item', formatter: (item: { name: string; value: number; percent: number }) => `${item.name}: ${money(item.value)} (${percentText(item.percent, 1)})` },
+      title: { text: compact(total), subtext: 'total investido', left: 'center', top: '40%', textStyle: { fontSize: 17 } },
+      series: [
+        {
+          type: 'pie',
+          radius: ['46%', '70%'],
+          center: ['50%', '50%'],
+          itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
+          label: { show: true, formatter: (item: { name: string; percent: number }) => `${item.name}\n${percentText(item.percent)}`, fontSize: 12 },
+          labelLine: { length: 10, length2: 8 },
+          data: items.map((item) => ({ name: item.institution, value: item.total }))
+        }
       ]
     };
   });
@@ -700,8 +813,8 @@ export class ChartsPage implements OnInit {
     const colors = chartColors();
     const future = latest ? nextCompetences(latest.competence, PROJECTION_MONTHS) : [];
     const projection = this.projection();
-    const expected = (point: MonthSummary) => point.totals.incomePlanned - point.totals.planned;
-    const projectedBalance = projection.income - projection.planned;
+    const expected = (point: MonthSummary) => point.totals.incomePlanned - point.totals.planned - point.totals.investmentPlanned;
+    const projectedBalance = projection.income - projection.planned - projection.investment;
     const labels = [...points.map((point) => monthShort(point.competence)), ...future.map(monthShort)];
     const actual: (number | null)[] = [...points.map(expected), ...future.map(() => null)];
     const projected: (number | null)[] = [...points.map(() => null), ...future.map(() => projectedBalance)];
@@ -768,10 +881,11 @@ export class ChartsPage implements OnInit {
       if (latest) {
         const recent = this.points().slice(-CATEGORY_MONTHS);
         const lines = await Promise.all(recent.map((point) => firstValueFrom(this.monthsApi.categories(point.competence))));
-        this.history.set(recent.map((point, index) => ({ competence: point.competence, lines: lines[index] })));
+        this.history.set(recent.map((point, index) => ({ competence: point.competence, lines: expenseOnly(lines[index]) })));
+        this.investments.set(await firstValueFrom(this.investmentsApi.summary()).catch(() => null));
         this.selected.set(latest.competence);
         const known = this.history().find((month) => month.competence === latest.competence);
-        this.categories.set(known ? known.lines : await firstValueFrom(this.monthsApi.categories(latest.competence)));
+        this.categories.set(known ? known.lines : expenseOnly(await firstValueFrom(this.monthsApi.categories(latest.competence))));
       }
     } catch (failure) {
       this.error.set(apiErrorMessage(failure, 'Não foi possível carregar os gráficos.'));
@@ -802,7 +916,7 @@ export class ChartsPage implements OnInit {
 
     this.selected.set(competence);
     try {
-      this.categories.set(await firstValueFrom(this.monthsApi.categories(competence)));
+      this.categories.set(expenseOnly(await firstValueFrom(this.monthsApi.categories(competence))));
     } catch (failure) {
       this.error.set(apiErrorMessage(failure));
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { average, commitmentLevel, commitmentPercent, monthShort, nextCompetences, paidPercent, share, variation } from './charts-rules';
+import { average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, paidPercent, runningTotals, share, variation } from './charts-rules';
 
 describe('charts-rules', () => {
   it('shortens the competence label', () => {
@@ -43,5 +43,16 @@ describe('charts-rules', () => {
   it('computes a share of a total and ignores an empty total', () => {
     expect(share(25, 100)).toBe(25);
     expect(share(5, 0)).toBe(0);
+  });
+
+  it('computes the investment rate over the income', () => {
+    expect(investmentRate(500, 5000)).toBe(10);
+    expect(investmentRate(500, 0)).toBeNull();
+    expect(investmentRate(0, 5000)).toBe(0);
+  });
+
+  it('accumulates monthly deltas', () => {
+    expect(runningTotals([100, 50, -30, 0])).toEqual([100, 150, 120, 120]);
+    expect(runningTotals([])).toEqual([]);
   });
 });
