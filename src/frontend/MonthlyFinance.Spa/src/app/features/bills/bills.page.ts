@@ -65,16 +65,10 @@ import { Icon } from '../../shared/icon';
     }
 
     .name {
-      display: grid;
-      gap: 2px;
-    }
-
-    .name strong {
       font-weight: 600;
     }
 
-    .name span {
-      font-size: 12.5px;
+    .category {
       color: var(--app-on-surface-variant);
     }
 
@@ -87,7 +81,7 @@ import { Icon } from '../../shared/icon';
       font-weight: 600;
     }
 
-    .inactive .name strong,
+    .inactive .name,
     .inactive .amount {
       color: var(--app-on-surface-variant);
     }
@@ -133,6 +127,7 @@ import { Icon } from '../../shared/icon';
           <ng-template #header>
             <tr>
               <th pSortableColumn="name">Conta <p-sorticon field="name" /></th>
+              <th>Categoria</th>
               <th pSortableColumn="dueDay">Vencimento <p-sorticon field="dueDay" /></th>
               <th pSortableColumn="defaultAmount" class="num">Valor padrão <p-sorticon field="defaultAmount" /></th>
               <th>Origem</th>
@@ -142,12 +137,8 @@ import { Icon } from '../../shared/icon';
           </ng-template>
           <ng-template #body let-bill>
             <tr class="item-row" [class.inactive]="!bill.isActive" (click)="editing.set(bill)">
-              <td>
-                <div class="name">
-                  <strong>{{ bill.name }}</strong>
-                  <span>{{ categoryName(bill.billCategoryId) }}</span>
-                </div>
-              </td>
+              <td class="name">{{ bill.name }}</td>
+              <td class="category">{{ categoryName(bill.billCategoryId) }}</td>
               <td>{{ bill.dueDay ? 'Dia ' + bill.dueDay : '-' }}</td>
               <td class="num amount">{{ bill.defaultAmount | currency: 'BRL' }}</td>
               <td><app-tag [color]="bill.billTemplateId ? 'steel' : 'slate'" [text]="bill.billTemplateId ? 'Sugestão' : 'Própria'" /></td>
@@ -156,7 +147,7 @@ import { Icon } from '../../shared/icon';
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="6" class="empty-row">Nenhuma conta encontrada com esses filtros.</td></tr>
+            <tr><td colspan="7" class="empty-row">Nenhuma conta encontrada com esses filtros.</td></tr>
           </ng-template>
         </p-table>
       </p-card>

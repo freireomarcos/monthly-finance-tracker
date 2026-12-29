@@ -78,8 +78,8 @@ button[appIconBtn] {
 }
 
 .p-datatable {
-  --p-datatable-header-cell-padding: 0.9rem 1.25rem;
-  --p-datatable-body-cell-padding: 1rem 1.25rem;
+  --p-datatable-header-cell-padding: 0.6rem 1.25rem;
+  --p-datatable-body-cell-padding: 0.55rem 1.25rem;
   --p-datatable-header-cell-background: var(--app-surface-container);
   --p-datatable-header-cell-color: var(--app-on-surface-variant);
   --p-datatable-row-hover-background: var(--app-surface-container-low);
@@ -101,6 +101,11 @@ button[appIconBtn] {
 
 .p-datatable .num {
   text-align: right;
+}
+
+.p-datatable button[appIconBtn] {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .p-datatable th.num .p-datatable-column-header-content {
