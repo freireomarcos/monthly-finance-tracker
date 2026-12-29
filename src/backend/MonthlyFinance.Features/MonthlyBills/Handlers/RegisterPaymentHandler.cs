@@ -8,6 +8,8 @@ namespace MonthlyFinance.Features.MonthlyBills;
 
 public class RegisterPaymentHandler
 {
+    public const string AlreadySettledMessage = "Esta conta já está quitada. Desfaça o pagamento para registrar outro.";
+
     private readonly IMonthlyBillRepository _bills;
     private readonly ICatalogReadPort _catalog;
     private readonly IValidator<RegisterPaymentRequest> _validator;
@@ -36,6 +38,14 @@ public class RegisterPaymentHandler
         if (bill is null)
         {
             return Result.Fail(CommonMessages.NotFound);
+        }
+
+        var categories = (await _catalog.GetAsync(ct)).Categories;
+        var isInvestment = categories.Any(c => c.Id == bill.UserBill!.BillCategoryId && c.IsInvestment);
+        var paid = bill.PaidAmount();
+        if (!isInvestment && paid > 0m && paid >= bill.PlannedAmount)
+        {
+            return Result.Fail(AlreadySettledMessage);
         }
 
         _bills.AddPayment(new Payment

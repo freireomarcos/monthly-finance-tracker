@@ -170,7 +170,9 @@ import { FormsModule } from '@angular/forms';
         </p-table>
       }
 
-      @if (payable()) {
+      @if (payable() && settled()) {
+        <app-alert kind="info">Conta quitada. Para registrar outro pagamento, desfaça antes o pagamento acima.</app-alert>
+      } @else if (payable()) {
         <h3 class="drawer-subtitle">{{ bill().isInvestment ? 'Registrar aporte' : 'Marcar como pago' }}</h3>
         <p class="drawer-ajuda">A data pode ser fora do mês: a conta continua na competência dela.</p>
         <div class="row2">
@@ -274,6 +276,7 @@ export class BillPaymentsDrawer implements OnInit {
       .filter((method) => method.isActive)
       .map((method) => ({ value: method.id, label: method.name })));
   protected readonly withdrawalValid = computed(() => parseAmount(this.withdrawalAmount()) > 0 && this.withdrawalDate().length > 0);
+  protected readonly settled = computed(() => !this.bill().isInvestment && this.bill().paidAmount > 0 && this.bill().paidAmount >= this.bill().plannedAmount);
   protected readonly paymentValid = computed(() => parseAmount(this.paymentAmount()) > 0 && this.paymentDate().length > 0 && this.methodId() !== null);
   protected readonly dataValid = computed(() => parseAmount(this.planned()) >= 0);
   private readonly shownPlanned = computed(() => {

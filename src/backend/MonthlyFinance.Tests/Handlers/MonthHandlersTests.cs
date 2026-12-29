@@ -96,6 +96,50 @@ public class MonthHandlersTests
     }
 
     [Fact]
+    public async Task Register_payment_is_rejected_when_the_bill_is_already_settled()
+    {
+        var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var date = new DateOnly(2027, 1, 5);
+
+        Assert.True((await handler.Handle(User, bill.Id, new RegisterPaymentRequest(100m, date, 1, null), CancellationToken.None)).IsSuccess);
+        var again = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(100m, date, 1, null), CancellationToken.None);
+
+        Assert.True(again.IsFailure);
+        Assert.Equal(RegisterPaymentHandler.AlreadySettledMessage, again.Errors[0].Message);
+        Assert.Single(bill.Payments);
+    }
+
+    [Fact]
+    public async Task Register_payment_allows_partial_then_the_remainder_with_interest_but_nothing_after()
+    {
+        var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 200m), Dec, 200m);
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var date = new DateOnly(2027, 1, 5);
+
+        Assert.True((await handler.Handle(User, bill.Id, new RegisterPaymentRequest(150m, date, 1, null), CancellationToken.None)).IsSuccess);
+        Assert.True((await handler.Handle(User, bill.Id, new RegisterPaymentRequest(60m, date, 1, null), CancellationToken.None)).IsSuccess);
+        var extra = await handler.Handle(User, bill.Id, new RegisterPaymentRequest(10m, date, 1, null), CancellationToken.None);
+
+        Assert.True(extra.IsFailure);
+        Assert.Equal(2, bill.Payments.Count);
+    }
+
+    [Fact]
+    public async Task Register_payment_allows_repeated_contributions_on_investment_bills()
+    {
+        var userBill = _store.AddUserBill(User, "Reserva", 500m);
+        userBill.BillCategoryId = FakeCatalogReadPort.InvestmentCategory;
+        var bill = _store.AddMonthlyBill(userBill, Dec, 500m);
+        var handler = new RegisterPaymentHandler(_bills, new FakeCatalogReadPort(), new RegisterPaymentRequestValidator());
+        var date = new DateOnly(2027, 1, 5);
+
+        Assert.True((await handler.Handle(User, bill.Id, new RegisterPaymentRequest(500m, date, 1, null), CancellationToken.None)).IsSuccess);
+        Assert.True((await handler.Handle(User, bill.Id, new RegisterPaymentRequest(200m, date, 1, null), CancellationToken.None)).IsSuccess);
+        Assert.Equal(2, bill.Payments.Count);
+    }
+
+    [Fact]
     public async Task Register_payment_in_previous_month_is_allowed()
     {
         var userBill = _store.AddUserBill(User, "Internet", 100m);
