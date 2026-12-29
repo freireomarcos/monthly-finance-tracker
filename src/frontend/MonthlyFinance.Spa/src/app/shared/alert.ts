@@ -1,45 +1,21 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Message } from 'primeng/message';
 
 @Component({
   selector: 'app-alert',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatCardModule],
+  imports: [Message],
   host: { '[class]': 'kind()', role: 'alert' },
-  template: `
-    <mat-card appearance="outlined">
-      <mat-card-content><ng-content /></mat-card-content>
-    </mat-card>
-  `,
+  template: `<p-message [severity]="severity()" variant="outlined" size="small"><ng-content /></p-message>`,
   styles: `
     :host {
       display: block;
       margin: 8px 0 20px;
     }
-
-    :host(.error) mat-card {
-      --mat-card-outlined-outline-color: var(--mat-sys-error);
-      --mat-card-outlined-container-color: var(--mat-sys-error-container);
-      color: var(--mat-sys-on-error-container);
-    }
-
-    :host(.warn) mat-card {
-      --mat-card-outlined-outline-color: var(--mat-sys-tertiary);
-      --mat-card-outlined-container-color: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
-    }
-
-    :host(.info) mat-card {
-      --mat-card-outlined-container-color: var(--mat-sys-secondary-container);
-      color: var(--mat-sys-on-secondary-container);
-    }
-
-    mat-card-content {
-      padding: 12px 16px;
-      font: var(--mat-sys-body-medium);
-    }
   `
 })
 export class Alert {
   readonly kind = input<'error' | 'warn' | 'info'>('info');
+
+  protected readonly severity = computed(() => (this.kind() === 'error' ? 'error' : this.kind() === 'warn' ? 'warn' : 'info'));
 }

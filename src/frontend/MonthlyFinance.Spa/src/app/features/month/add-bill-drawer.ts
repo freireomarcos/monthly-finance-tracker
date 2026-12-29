@@ -1,6 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -12,11 +9,14 @@ import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
 import { Select, SelectOption } from '../../shared/select';
 import { ToastService } from '../../shared/toast';
+import { ButtonModule } from 'primeng/button';
+import { Field } from '../../shared/field';
+import { InputText } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-add-bill-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, Alert, Drawer, Select, MoneyMask],
+  imports: [InputText, Field, ButtonModule, Alert, Drawer, Select, MoneyMask],
   template: `
     <app-drawer heading="Adicionar conta ao mês" [narrow]="true" (closed)="closed.emit()">
       @if (error(); as message) {
@@ -26,14 +26,11 @@ import { ToastService } from '../../shared/toast';
         <app-alert kind="info">Todas as contas ativas já estão neste mês. Cadastre outra em Minhas contas.</app-alert>
       } @else {
         <app-select label="Conta *" [options]="options()" [value]="billId()" (valueChange)="pick($event)" />
-        <mat-form-field>
-          <mat-label>Valor previsto (R$) *</mat-label>
-          <input matInput type="text" inputmode="decimal" appMoney [value]="planned()" (input)="planned.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-field label="Valor previsto (R$) *"><input pInputText type="text" inputmode="decimal" appMoney [value]="planned()" (input)="planned.set($any($event.target).value)" /></app-field>
       }
       <ng-container drawer-footer>
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy() || !valid()" (click)="save()">Adicionar</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy() || !valid()" (click)="save()">Adicionar</button>
       </ng-container>
     </app-drawer>
   `

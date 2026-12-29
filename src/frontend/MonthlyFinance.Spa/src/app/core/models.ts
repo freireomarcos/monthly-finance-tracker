@@ -84,7 +84,6 @@ export interface MonthTotals {
   due: number;
   surplus: number;
   incomePlanned: number;
-  incomeReceived: number;
   projected: number;
 }
 
@@ -124,7 +123,6 @@ export interface Income {
   id: string;
   description: string;
   amount: number;
-  isReceived: boolean;
 }
 
 export interface MonthDetail {

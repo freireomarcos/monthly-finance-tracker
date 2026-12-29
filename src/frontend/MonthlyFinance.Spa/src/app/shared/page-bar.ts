@@ -1,27 +1,26 @@
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatIconModule } from '@angular/material/icon';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
+import { Icon } from './icon';
 
 @Component({
   selector: 'app-page-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatTooltipModule, MatIconModule, MatToolbarModule, MatButtonModule, RouterLink],
+  imports: [ButtonModule, TooltipModule, RouterLink, Icon],
   template: `
-    <mat-toolbar>
+    <div class="bar">
       @if (backLink()) {
-        <a matButton="text" class="btn-sm" [routerLink]="backLink()"><mat-icon svgIcon="arrow-left" />{{ backLabel() }}</a>
+        <a pButton variant="text" severity="secondary" size="small" class="btn-sm" [routerLink]="backLink()"><app-icon name="arrow-left" />{{ backLabel() }}</a>
       }
-      <h1 [matTooltip]="heading()">{{ heading() }}</h1>
+      <h1 [pTooltip]="heading()">{{ heading() }}</h1>
       <ng-content select="[bar-badge]" />
       @if (subtitle()) {
         <span class="subtitle">{{ subtitle() }}</span>
       }
       <span class="spacer"></span>
       <ng-content />
-    </mat-toolbar>
+    </div>
   `,
   styles: `
     :host {
@@ -32,17 +31,20 @@ import { RouterLink } from '@angular/router';
       margin: calc(var(--page-pad-y) * -1) calc(var(--page-pad-x) * -1) var(--page-pad-y);
     }
 
-    mat-toolbar {
+    .bar {
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
       height: 56px;
       padding: 0 var(--page-pad-x);
       gap: 12px;
-      background: var(--mat-sys-surface);
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      background: var(--app-surface);
+      border-bottom: 1px solid var(--app-outline-variant);
     }
 
     h1 {
       margin: 0;
-      font: var(--mat-sys-title-large);
+      font: var(--app-title-large);
       font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
@@ -51,17 +53,13 @@ import { RouterLink } from '@angular/router';
     }
 
     .subtitle {
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-medium);
+      color: var(--app-on-surface-variant);
+      font: var(--app-body-medium);
       white-space: nowrap;
     }
 
     .spacer {
       flex: 1;
-    }
-
-    a {
-      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
     }
   `
 })

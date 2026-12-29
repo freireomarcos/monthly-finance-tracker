@@ -1,71 +1,67 @@
-# Padrões de UI do front (Angular Material)
+# Padrões de UI do front (PrimeNG)
 
-Regra de ouro: a interface usa **componentes do Angular Material**. Não há CSS global de página. O único estilo global é `src/styles/material.scss` (tema, tokens e utilitários mínimos). Layout e acabamento específicos vão em `styles` dentro do componente.
+Regra de ouro: a interface usa **componentes do PrimeNG** (e o Angular CDK para arrastar e soltar). Não há Angular Material no projeto. O único estilo global é `src/styles/theme.scss` (tokens da marca e utilitários mínimos). Layout e acabamento específicos vão em `styles` dentro do componente.
+
+## Licença do PrimeNG
+
+O PrimeNG 22 usa a PrimeUI License, não MIT. Para pessoa física e projeto open source não comercial vale a licença Community (gratuita, renovação anual). A chave fica no campo `primeLicense` do `public/config.json` (fora do git; modelo em `config.example.json`) e é lida em `src/main.ts` antes do bootstrap. Sem chave válida aparece o selo "Invalid PrimeUI License".
 
 ## Cor da marca e tema
 
-- A cor principal fica em duas variáveis no topo de `src/styles/material.scss`: `$brand` (claro) e `$brand-dark` (escuro). Para trocar a identidade, edite essas duas linhas.
-- As demais cores vêm dos tokens `--mat-sys-*` (superfície, texto, contorno). Superfícies e contornos neutros estão em `mat.theme-overrides`.
-- Nunca use cor fixa em componente: use `var(--mat-sys-primary)`, `var(--mat-sys-on-surface-variant)`, `var(--mat-sys-outline-variant)` etc.
+- O preset do PrimeNG está em `src/app/core/prime-theme.ts` (`BrandPreset`, sobre o Aura). A cor principal da marca é a paleta `primary` ali (claro `#2b416b`, escuro `#4f6fa8`). Para trocar a identidade, edite essa paleta e o `--app-primary` em `theme.scss`.
+- O modo escuro usa o atributo `data-theme="dark"` na raiz (`darkModeSelector` do preset e `ThemeService`).
+- As cores do app vêm dos tokens `--app-*` de `theme.scss` (superfície, texto, contorno, erro...). Nunca use cor fixa em componente: use `var(--app-primary)`, `var(--app-on-surface-variant)`, `var(--app-outline-variant)` etc. Para estilizar componente do PrimeNG, prefira as variáveis `--p-*` dele.
 
-## Escala visual (fixa)
+## Escala visual
 
 | Item | Valor |
 |---|---|
-| Fonte base | Inter 14 px (`html { font-size: 14px }`), campos 13 px, espaçamento entre letras 0 |
-| Densidade | `-2` no tema |
-| Raios | botões 6 px, campos 8 px, cartões 10 px, etiquetas (tag) 4 px, menu 8 px |
-| Altura de controle | 40 px (campo, botão de filtro, toggle) |
-| Ícones | 18 px; dentro de `matIconButton` sempre `size=18` |
+| Fonte base | Inter 14 px (`html { font-size: 14px }`) |
+| Ícones | 16 px no texto, 18 px em botão de ícone (`app-icon`) |
 | Menu lateral | 288 px, fundo escuro `--rail-bg` |
-| Barra de título | 56 px, branca, borda inferior fina |
+| Barra de título | 56 px, borda inferior fina |
 | Espaçamentos de página | `--page-pad-x: 28px`, `--page-pad-y: 20px` |
-
-Ajustes de tamanho, cor e forma dos componentes são feitos por **tokens do Material** (`--mat-button-*`, `--mat-form-field-*`, `--mat-table-*`...), não por regra sobre classe interna. Se for inevitável mirar classe interna (`.mat-mdc-*`), faça em um único lugar e comente o motivo na revisão.
 
 ## Estrutura de uma página
 
-1. `<app-page-bar heading="..." subtitle="...">` com as ações como conteúdo projetado. A barra é fixa no topo e sangra até as bordas (usa as variáveis `--page-pad-*`). Para voltar: `backLink` e `backLabel`; etiqueta ao lado do título: `[bar-badge]`.
-2. Conteúdo em cartões `app-section-card` (título, contador opcional e ações em `[card-actions]`). Ações dentro de `@if` precisam de `<ng-container card-actions>` envolvendo o `@if`, senão o Angular não projeta.
-3. Cartão único para tabela + paginador: `mat-card appearance="outlined"` com `mat-table` e `app-pagination` (paginador transparente, separado por linha fina).
-4. Vazio: `app-empty-state` (texto e, se houver, um botão em `[empty-action]`). Textos: "Nenhuma tag informada", "Nenhum link informado" etc.
-5. Avisos: `app-alert` com `kind` = `error`, `warn` ou `info`. Carregando: `mat-progress-bar` indeterminado.
+1. `<app-page-bar heading="..." subtitle="...">` com as ações como conteúdo projetado. A barra é fixa no topo e sangra até as bordas. Para voltar: `backLink` e `backLabel`; etiqueta ao lado do título: `[bar-badge]`.
+2. Conteúdo em `app-section-card` (título, contador opcional e ações em `[card-actions]`). Ações dentro de `@if` precisam de `<ng-container card-actions>` envolvendo o `@if`.
+3. Cartão único para tabela: `p-card` com a classe `card-flush` e `p-table`.
+4. Vazio: `app-empty-state` (texto e, se houver, um botão em `[empty-action]`).
+5. Avisos: `app-alert` com `kind` = `error`, `warn` ou `info`. Carregando: `p-progress-bar` indeterminado.
 
-## Tabelas e listas
+## Tabelas, cartões e listas
 
-- Tabela: `mat-table` com `matColumnDef`; linha clicável com `cursor: pointer` e hover em `--mat-sys-surface-container-low`.
-- Linhas ordenáveis por arrastar (atividades): linhas `div` em flex com `align-items: center`, borda fina e raio de 8 px. O `mat-list` de duas linhas não centraliza o conteúdo na vertical.
-- Situação: `app-tag` (`mat-chip` retangular, sem borda). Pendência: ícone de alerta (`alert`) na cor `--mat-sys-tertiary`, igual na lista e na tela Planejar.
-- Menu de ações: `app-menu-actions` (`mat-menu`); ação destrutiva com a classe `menu-danger`.
-- Filtro de situação: `mat-button-toggle-group` com `hideSingleSelectionIndicator`; selecionado em cor da marca suave (12% de opacidade); contador em etiqueta pequena e cinza.
+- Tabela: `p-table size="small"` com os templates `#header` e `#body`; linha clicável com `cursor: pointer`.
+- Situação: `app-tag` (`p-tag` com severidade). Menu de ações: `app-menu-actions` (`p-popover`).
+- Controle mensal: quadro de três colunas (A pagar, Parcial, Pagas) com `cdkDropListGroup`. Soltar um cartão não muda estado: abre o drawer da conta (Pagas e Parcial) ou pede confirmação para desfazer pagamentos (A pagar). O status continua derivado dos pagamentos. Todo atalho do arrastar existe também como botão no cartão.
+- Regras puras de tela (`dueInfo`, `variationPercent`...) ficam em `core/*-rules.ts` com `.spec.ts`.
 
 ## Formulários
 
-- Todo campo é `mat-form-field` (outline) com `matInput`, `mat-select` ou autocomplete. Dropdown: `app-select` (passa `label`, `hint`). Busca de texto: campo com ícone `matPrefix`.
-- Ações do campo (copiar, restaurar padrão, regerar com IA): botões `matIconButton matSuffix` de 18 px, com `matTooltip`. Quando o campo tem título fixo acima (Motivo), use a linha de cabeçalho `título + ações` (botões de 28 px) e `mat-form-field` sem rótulo.
-- Pares de campos: grade de 2 colunas (`row2`). Campos de texto longos: mesma altura em grades (`rows` fixo), nunca altura automática em grade.
-- Alturas e alinhamento: campo, seletor, toggle e botão de uma mesma linha têm 40 px e o mesmo centro vertical. O padding vertical do campo é 11 px; o dropdown (`mat-select`) usa 8 px (classe `dropdown` interna).
-- Habilitar e desabilitar em bloco: `<fieldset [disabled]>` com borda zerada (o `Drawer` já zera `border`, `padding` e `margin`). **Nunca** deixe o `fieldset` nativo: ele desenha uma borda grossa.
-- Checkbox: `mat-checkbox`. Liga/desliga: `mat-slide-toggle`.
+- Todo campo de texto: `<app-field label="...">` com `<input pInputText>` (rótulo flutuante). Dropdown: `app-select` (passa `label`, `hint`; vira busca a partir de 8 opções). Data: `p-datepicker` com `dateFormat="dd/mm/yy"` dentro de `app-field`. Número inteiro: `p-inputnumber`.
+- Pares de campos: grade de 2 colunas (`row2`). Habilitar e desabilitar em bloco: `<fieldset [disabled]>` (o `Drawer` zera `border`, `padding` e `margin`).
+- Checkbox: `p-checkbox`. Liga/desliga: `p-toggleswitch`. Ambos dentro de `label.check-line` / `label.switch-line`.
 
-## Drawers
+## Drawers e modais
 
-- Sempre `app-drawer` (`mat-sidenav` em modo `over`): cabeçalho com título e "Fechar", corpo com rolagem e rodapé com ações. Larguras: padrão 720 px, `compact` 580 px, `narrow` 440 px, `wide` 1200 px.
-- Fecha com ESC, com o botão "Fechar" e clicando no fundo escurecido. ESC é ignorado quando há um painel por cima (select, autocomplete, menu ou diálogo).
-- Seções: `hr.drawer-section` (linha fina), `h3.drawer-subtitle` e `p.drawer-ajuda` (texto de apoio). Somente leitura: `app-alert kind="info"`.
-- Recolhíveis: `mat-expansion-panel`, nunca `details`.
-- Confirmação destrutiva ou resultado: `app-modal` / `app-confirm-modal` (`MatDialog`). Eles abrem sem animação de saída para nunca deixar a camada de fundo presa.
+- Sempre `app-drawer` (`p-drawer` à direita): cabeçalho com título e "Fechar", corpo com rolagem e rodapé com ações. Larguras: padrão 720 px, `compact` 580 px, `narrow` 440 px, `wide` 1400 px.
+- Fecha com ESC, com o botão "Fechar" e clicando no fundo escurecido. ESC é ignorado quando há um painel por cima (select, datepicker, popover ou diálogo).
+- Seções: `hr.drawer-section`, `h3.drawer-subtitle` e `p.drawer-ajuda`. Somente leitura: `app-alert kind="info"`.
+- Confirmação destrutiva: `app-modal` / `app-confirm-modal` (`p-dialog`).
+- Avisos rápidos: `ToastService` (`p-toast` no `app-toast-host`, na raiz).
 
 ## Ícones e dicas
 
-- Ícones: sempre `app-icon` ou `mat-icon svgIcon="nome"`. O catálogo está em `src/app/shared/icons.ts` (registrado no `MatIconRegistry`). Em botão com texto use `mat-icon`; em botão de ícone use `app-icon [size]="18"`.
-- Dicas: **somente `matTooltip`**. Não use o atributo `title` (gera o balão nativo do navegador). Para parâmetros de componente que se chamavam `title`, use `heading` (o atributo `title` num componente vira tooltip nativo no host).
+- Ícones: sempre `<app-icon name="..." />`. O catálogo está em `src/app/shared/icons.ts`. Botão só de ícone: `<button pButton variant="text" severity="secondary" appIconBtn>`.
+- Botões: `pButton` (preenchido), `variant="outlined"` ou `variant="text"`, `severity="secondary"` para ações neutras; ação destrutiva com a classe `btn-danger`.
+- Dicas: **somente `pTooltip`**. Não use o atributo `title`. Para parâmetros de componente que se chamavam `title`, use `heading`.
 
 ## Regras para código novo
 
-1. Procure primeiro um componente do Material (ou um já criado em `src/app/shared/`) antes de escrever marcação própria.
-2. Nada de CSS global de página, nada de classe de utilitário de layout compartilhada fora de `material.scss`.
-3. Cores, raios e tamanhos por tokens do Material; nunca valores soltos que repitam o que o tema já define.
+1. Procure primeiro um componente do PrimeNG (ou um já criado em `src/app/shared/`) antes de escrever marcação própria.
+2. Nada de CSS global de página, nem classe de utilitário de layout compartilhada fora de `theme.scss`.
+3. Cores por tokens `--app-*` ou `--p-*`; nunca valores soltos que repitam o que o tema já define.
 4. Depois de qualquer ajuste visual, meça no navegador (alturas, alinhamento vertical, corte de ícone) em vez de confiar só na captura.
 
 ## Gráficos
@@ -73,5 +69,5 @@ Ajustes de tamanho, cor e forma dos componentes são feitos por **tokens do Mate
 - Biblioteca: ECharts via `ngx-echarts`, sempre pelo componente `app-chart` (`shared/chart.ts`), que registra só os módulos usados (barra, linha, rosca, grade, legenda, título, tooltip), aplica as cores do tema claro/escuro e se redesenha ao trocar o tema.
 - A tela só monta o `option` (computed) com dados; cores, eixos, tooltip e legenda vêm do `themed()` do componente. Não desenhar gráfico em SVG à mão.
 - Rosca: `radius ['56%','80%']`, `center ['30%','50%']`, legenda vertical à direita e total no centro via `title`.
-- Cards dos gráficos usam `app-section-card`; KPIs ficam em cartões simples acima.
+- Cards dos gráficos usam `app-section-card`; KPIs ficam em `p-card` simples acima.
 - Animação suave, definida no `themed()`: entrada de 700 ms e atualização de 300 ms com `quadraticOut`, sem atraso por elemento e sem aumento no hover (`emphasis.scale: false`). Não sobrescrever nas telas.

@@ -1,18 +1,18 @@
 import { Alert } from '../shared/alert';
-import { MatButtonModule } from '@angular/material/button';
+import { ButtonModule } from 'primeng/button';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Modal } from './modal';
 
 @Component({
   selector: 'app-confirm-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alert, MatButtonModule, Modal],
+  imports: [Alert, ButtonModule, Modal],
   template: `
     <app-modal [heading]="heading()" (closed)="cancelled.emit()">
       <app-alert kind="warn">{{ message() }}</app-alert>
       <ng-container modal-footer>
-        <button matButton="outlined" type="button" (click)="cancelled.emit()">{{ cancelText() }}</button>
-        <button matButton="filled" type="button" (click)="confirmed.emit()">{{ confirmText() }}</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="cancelled.emit()">{{ cancelText() }}</button>
+        <button pButton type="button" (click)="confirmed.emit()">{{ confirmText() }}</button>
       </ng-container>
     </app-modal>
   `

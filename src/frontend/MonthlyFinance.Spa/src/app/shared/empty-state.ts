@@ -1,25 +1,25 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
+import { Card } from 'primeng/card';
 
 @Component({
   selector: 'app-empty-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatCardModule],
+  imports: [Card],
   template: `
-    <mat-card appearance="outlined">
-      <mat-card-content>
+    <p-card>
+      <div class="empty">
         <p><ng-content /></p>
         <ng-content select="[empty-action]" />
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </p-card>
   `,
   styles: `
-    mat-card-content {
+    .empty {
       display: grid;
       justify-items: center;
       gap: 8px;
-      padding: 40px 16px;
-      color: var(--mat-sys-on-surface-variant);
+      padding: 24px 0;
+      color: var(--app-on-surface-variant);
     }
 
     p {

@@ -30,7 +30,7 @@
               }
             ],
             "styles": [
-              "src/styles/material.scss"
+              "src/styles/theme.scss"
             ]
           },
           "configurations": {

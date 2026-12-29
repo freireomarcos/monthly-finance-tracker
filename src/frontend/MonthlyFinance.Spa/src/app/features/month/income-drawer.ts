@@ -1,7 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -12,11 +8,14 @@ import { Alert } from '../../shared/alert';
 import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
 import { ToastService } from '../../shared/toast';
+import { ButtonModule } from 'primeng/button';
+import { Field } from '../../shared/field';
+import { InputText } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-income-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, Alert, Drawer, MoneyMask],
+  imports: [InputText, Field, ButtonModule, Alert, Drawer, MoneyMask],
   styles: `
     .footer-spacer {
       flex: 1;
@@ -27,24 +26,15 @@ import { ToastService } from '../../shared/toast';
       @if (error(); as message) {
         <app-alert kind="error">{{ message }}</app-alert>
       }
-      <mat-form-field>
-        <mat-label>Descrição *</mat-label>
-        <input matInput type="text" maxlength="200" [value]="description()" (input)="description.set($any($event.target).value)" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Valor (R$) *</mat-label>
-        <input matInput type="text" inputmode="decimal" appMoney [value]="amount()" (input)="amount.set($any($event.target).value)" />
-      </mat-form-field>
-      @if (income()) {
-        <mat-slide-toggle hideIcon [checked]="received()" (change)="received.set($event.checked)">Recebida</mat-slide-toggle>
-      }
+      <app-field label="Descrição *"><input pInputText type="text" maxlength="200" [value]="description()" (input)="description.set($any($event.target).value)" /></app-field>
+      <app-field label="Valor (R$) *"><input pInputText type="text" inputmode="decimal" appMoney [value]="amount()" (input)="amount.set($any($event.target).value)" /></app-field>
       <ng-container drawer-footer>
         @if (income()) {
-          <button matButton class="btn-danger" type="button" [disabled]="busy()" (click)="remove()">Excluir</button>
+          <button pButton variant="text" severity="secondary" class="btn-danger" type="button" [disabled]="busy()" (click)="remove()">Excluir</button>
           <span class="footer-spacer"></span>
         }
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
       </ng-container>
     </app-drawer>
   `
@@ -60,7 +50,6 @@ export class IncomeDrawer implements OnInit {
 
   protected readonly description = signal('');
   protected readonly amount = signal('');
-  protected readonly received = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -69,7 +58,6 @@ export class IncomeDrawer implements OnInit {
   ngOnInit(): void {
     this.description.set(this.income()?.description ?? '');
     this.amount.set(amountText(this.income()?.amount ?? 0));
-    this.received.set(this.income()?.isReceived ?? false);
   }
 
   protected async remove(): Promise<void> {
@@ -101,9 +89,6 @@ export class IncomeDrawer implements OnInit {
       const income = this.income();
       if (income) {
         await firstValueFrom(this.api.updateIncome(income.id, description, amount));
-        if (this.received() !== income.isReceived) {
-          await firstValueFrom(this.api.setIncomeReceived(income.id, this.received()));
-        }
       } else {
         await firstValueFrom(this.api.addIncome(this.competence(), description, amount));
       }

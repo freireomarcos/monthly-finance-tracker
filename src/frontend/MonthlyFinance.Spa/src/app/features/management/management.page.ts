@@ -1,7 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
+import { TableModule } from 'primeng/table';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -13,6 +11,8 @@ import { SectionCard } from '../../shared/section-card';
 import { Tag } from '../../shared/tag';
 import { DomainItem, DomainItemDrawer, DomainKind } from './domain-item-drawer';
 import { MANAGEMENT_SECTIONS } from './management-sections';
+import { ButtonModule } from 'primeng/button';
+import { Icon } from '../../shared/icon';
 
 interface Row {
   id: number;
@@ -41,7 +41,7 @@ const VIEWS: Record<string, SectionView> = {
 @Component({
   selector: 'app-management-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatButtonModule, MatIconModule, MatTableModule, Alert, DomainItemDrawer, PageBar, SectionCard, Tag],
+  imports: [CurrencyPipe, ButtonModule, Icon, TableModule, Alert, DomainItemDrawer, PageBar, SectionCard, Tag],
   styles: `
     table {
       width: 100%;
@@ -52,7 +52,7 @@ const VIEWS: Record<string, SectionView> = {
     }
 
     .inactive {
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--app-on-surface-variant);
     }
 
     tr.item-row {
@@ -60,7 +60,7 @@ const VIEWS: Record<string, SectionView> = {
     }
 
     tr.item-row:hover {
-      background: var(--mat-sys-surface-container-low);
+      background: var(--app-surface-container-low);
     }
   `,
   template: `
@@ -73,32 +73,40 @@ const VIEWS: Record<string, SectionView> = {
     @if (catalog() && view(); as current) {
       <app-section-card [heading]="label()" [count]="rows().length">
         <ng-container card-actions>
-          <button matButton="outlined" type="button" (click)="edit(null)"><mat-icon svgIcon="plus" />{{ current.newLabel }}</button>
+          <button pButton variant="outlined" severity="secondary" type="button" (click)="edit(null)"><app-icon name="plus" />{{ current.newLabel }}</button>
         </ng-container>
-        <table mat-table [dataSource]="rows()">
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>Nome</th>
-            <td mat-cell *matCellDef="let row" [class.inactive]="!row.isActive">{{ row.name }}</td>
-          </ng-container>
-          <ng-container matColumnDef="order">
-            <th mat-header-cell *matHeaderCellDef class="num">Ordem</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ row.sortOrder }}</td>
-          </ng-container>
-          <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef>Categoria</th>
-            <td mat-cell *matCellDef="let row">{{ categoryName(row.categoryId) }}</td>
-          </ng-container>
-          <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef class="num">Valor padrão</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ row.defaultAmount | currency: 'BRL' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Situação</th>
-            <td mat-cell *matCellDef="let row"><app-tag [color]="row.isActive ? 'teal' : 'slate'" [text]="row.isActive ? 'Ativo' : 'Inativo'" /></td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="current.columns"></tr>
-          <tr mat-row class="item-row" *matRowDef="let row; columns: current.columns" (click)="edit(row)"></tr>
-        </table>
+        <p-table [value]="rows()">
+          <ng-template #header>
+            <tr>
+              <th>Nome</th>
+              @if (current.columns.includes('order')) {
+                <th class="num">Ordem</th>
+              }
+              @if (current.columns.includes('category')) {
+                <th>Categoria</th>
+              }
+              @if (current.columns.includes('amount')) {
+                <th class="num">Valor padrão</th>
+              }
+              <th>Situação</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr class="item-row" (click)="edit(row)">
+              <td [class.inactive]="!row.isActive">{{ row.name }}</td>
+              @if (current.columns.includes('order')) {
+                <td class="num">{{ row.sortOrder }}</td>
+              }
+              @if (current.columns.includes('category')) {
+                <td>{{ categoryName(row.categoryId) }}</td>
+              }
+              @if (current.columns.includes('amount')) {
+                <td class="num">{{ row.defaultAmount | currency: 'BRL' }}</td>
+              }
+              <td><app-tag [color]="row.isActive ? 'teal' : 'slate'" [text]="row.isActive ? 'Ativo' : 'Inativo'" /></td>
+            </tr>
+          </ng-template>
+        </p-table>
       </app-section-card>
     }
 

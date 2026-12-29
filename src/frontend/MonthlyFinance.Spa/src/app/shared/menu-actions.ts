@@ -1,18 +1,33 @@
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatMenuModule } from '@angular/material/menu';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, input } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { Popover } from 'primeng/popover';
+import { TooltipModule } from 'primeng/tooltip';
 import { Icon } from './icon';
 
 @Component({
   selector: 'app-menu-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatTooltipModule, MatButtonModule, MatMenuModule, Icon],
+  encapsulation: ViewEncapsulation.None,
+  imports: [ButtonModule, Popover, TooltipModule, Icon],
   template: `
-    <button matIconButton type="button" matTooltip="Ações" [matMenuTriggerFor]="menu" [attr.aria-label]="label()" (click)="$event.stopPropagation()">
+    <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Ações" [attr.aria-label]="label()" (click)="$event.stopPropagation(); pop.toggle($event)">
       <app-icon name="more" [size]="18" />
     </button>
-    <mat-menu #menu="matMenu"><ng-content /></mat-menu>
+    <p-popover #pop>
+      <div class="menu-actions" (click)="pop.hide()"><ng-content /></div>
+    </p-popover>
+  `,
+  styles: `
+    .menu-actions {
+      display: grid;
+      min-width: 160px;
+      gap: 2px;
+    }
+
+    .menu-actions button {
+      justify-content: flex-start;
+      width: 100%;
+    }
   `
 })
 export class MenuActions {

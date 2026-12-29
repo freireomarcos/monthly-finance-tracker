@@ -1,16 +1,15 @@
 import { CurrencyPipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Income } from '../../core/models';
 import { Drawer } from '../../shared/drawer';
-import { Tag } from '../../shared/tag';
+import { ButtonModule } from 'primeng/button';
+import { Icon } from '../../shared/icon';
+import { TooltipModule } from 'primeng/tooltip';
 
 @Component({
   selector: 'app-incomes-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatButtonModule, MatIconModule, MatTooltipModule, Drawer, Tag],
+  imports: [CurrencyPipe, ButtonModule, Icon, TooltipModule, Drawer],
   styles: `
     ul {
       display: grid;
@@ -23,7 +22,7 @@ import { Tag } from '../../shared/tag';
       display: flex;
       align-items: center;
       gap: 8px;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      border-bottom: 1px solid var(--app-outline-variant);
     }
 
     .line {
@@ -59,8 +58,6 @@ import { Tag } from '../../shared/tag';
     }
 
     .remove {
-      --mat-icon-button-state-layer-size: 28px;
-      --mat-icon-button-icon-size: 16px;
       width: 28px;
       height: 28px;
       padding: 0;
@@ -74,7 +71,7 @@ import { Tag } from '../../shared/tag';
     }
 
     .muted {
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--app-on-surface-variant);
     }
   `,
   template: `
@@ -85,23 +82,20 @@ import { Tag } from '../../shared/tag';
             <button type="button" class="line" [disabled]="!editable()" (click)="edit.emit(income)">
               <span class="name">{{ income.description }}</span>
               <span class="amount">{{ income.amount | currency: 'BRL' }}</span>
-              <app-tag [color]="income.isReceived ? 'teal' : 'amber'" [text]="income.isReceived ? 'Recebida' : 'Prevista'" />
             </button>
             @if (editable()) {
-              <button matIconButton type="button" class="remove" [matTooltip]="income.isReceived ? 'Marcar como prevista' : 'Marcar como recebida'" [attr.aria-label]="income.isReceived ? 'Marcar como prevista' : 'Marcar como recebida'" (click)="toggleReceived.emit(income)"><mat-icon [svgIcon]="income.isReceived ? 'undo' : 'check'" /></button>
-              <button matIconButton type="button" class="remove" matTooltip="Editar receita" [attr.aria-label]="'Editar receita ' + income.description" (click)="edit.emit(income)"><mat-icon svgIcon="edit" /></button>
-              <button matIconButton type="button" class="remove" matTooltip="Remover receita" [attr.aria-label]="'Remover receita ' + income.description" (click)="remove.emit(income)"><mat-icon svgIcon="trash" /></button>
+              <button pButton variant="text" severity="secondary" appIconBtn type="button" class="remove" pTooltip="Editar receita" [attr.aria-label]="'Editar receita ' + income.description" (click)="edit.emit(income)"><app-icon name="edit" /></button>
+              <button pButton variant="text" severity="secondary" appIconBtn type="button" class="remove" pTooltip="Remover receita" [attr.aria-label]="'Remover receita ' + income.description" (click)="remove.emit(income)"><app-icon name="trash" /></button>
             }
           </li>
         }
       </ul>
-      <div class="total"><span class="muted">Total previsto</span><strong>{{ planned() | currency: 'BRL' }}</strong></div>
-      <div class="total"><span class="muted">Total recebido</span><strong>{{ received() | currency: 'BRL' }}</strong></div>
+      <div class="total"><span class="muted">Total do mês</span><strong>{{ total() | currency: 'BRL' }}</strong></div>
       <ng-container drawer-footer>
         @if (editable()) {
-          <button matButton="filled" type="button" (click)="add.emit()"><mat-icon svgIcon="plus" />Nova receita</button>
+          <button pButton type="button" (click)="add.emit()"><app-icon name="plus" />Nova receita</button>
         }
-        <button matButton="outlined" type="button" (click)="closed.emit()">Fechar</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Fechar</button>
       </ng-container>
     </app-drawer>
   `
@@ -111,15 +105,10 @@ export class IncomesDrawer {
   readonly editable = input.required<boolean>();
   readonly add = output<void>();
   readonly edit = output<Income>();
-  readonly toggleReceived = output<Income>();
   readonly remove = output<Income>();
   readonly closed = output<void>();
 
-  protected planned(): number {
+  protected total(): number {
     return this.incomes().reduce((total, income) => total + income.amount, 0);
-  }
-
-  protected received(): number {
-    return this.incomes().reduce((total, income) => total + (income.isReceived ? income.amount : 0), 0);
   }
 }

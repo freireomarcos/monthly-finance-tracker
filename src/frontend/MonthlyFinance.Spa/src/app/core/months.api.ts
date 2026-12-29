@@ -53,10 +53,6 @@ export class MonthsApi {
     return this.http.put<void>(this.config.apiUrl(`api/incomes/${id}`), { description, amount });
   }
 
-  setIncomeReceived(id: string, isReceived: boolean): Observable<void> {
-    return this.http.patch<void>(this.config.apiUrl(`api/incomes/${id}/received`), { isReceived });
-  }
-
   removeIncome(id: string): Observable<void> {
     return this.http.delete<void>(this.config.apiUrl(`api/incomes/${id}`));
   }

@@ -1,4 +1,4 @@
-import { MatCardModule } from '@angular/material/card';
+import { Card } from 'primeng/card';
 import { Icon } from '../../shared/icon';
 import { Alert } from '../../shared/alert';
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
@@ -10,11 +10,11 @@ import { loadGoogleIdentity } from '../../core/google-identity';
 @Component({
   selector: 'app-login',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Alert, MatCardModule, Icon],
+  imports: [Alert, Card, Icon],
   template: `
     <div class="shell">
-      <mat-card appearance="outlined" class="card">
-        <mat-card-content>
+      <p-card class="card">
+        <div class="content">
           <div class="logo"><app-icon name="calendar" [size]="20" /></div>
           <h1>Controle Financeiro</h1>
           <p class="muted">Entre com sua conta Google para continuar</p>
@@ -30,8 +30,8 @@ import { loadGoogleIdentity } from '../../core/google-identity';
           }
 
           <p class="muted foot">Você só vê os seus dados</p>
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </p-card>
     </div>
   `,
   styles: `
@@ -40,7 +40,7 @@ import { loadGoogleIdentity } from '../../core/google-identity';
       place-items: center;
       min-height: 100vh;
       padding: 24px;
-      background: var(--mat-sys-surface-container);
+      background: var(--app-surface-container);
     }
 
     .card {
@@ -48,7 +48,7 @@ import { loadGoogleIdentity } from '../../core/google-identity';
       max-width: 400px;
     }
 
-    mat-card-content {
+    .content {
       display: grid;
       gap: 12px;
       justify-items: center;
@@ -62,8 +62,8 @@ import { loadGoogleIdentity } from '../../core/google-identity';
       width: 40px;
       height: 40px;
       border-radius: 8px;
-      background: var(--mat-sys-primary);
-      color: var(--mat-sys-on-primary);
+      background: var(--app-primary);
+      color: var(--app-on-primary);
     }
 
     h1 {

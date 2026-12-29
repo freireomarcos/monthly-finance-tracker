@@ -1,7 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -13,6 +9,11 @@ import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
 import { Select, SelectOption } from '../../shared/select';
 import { ToastService } from '../../shared/toast';
+import { ButtonModule } from 'primeng/button';
+import { Field } from '../../shared/field';
+import { InputText } from 'primeng/inputtext';
+import { Checkbox } from 'primeng/checkbox';
+import { FormsModule } from '@angular/forms';
 
 interface OwnBill {
   name: string;
@@ -23,7 +24,7 @@ interface OwnBill {
 @Component({
   selector: 'app-templates-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, Alert, Drawer, Select, MoneyMask],
+  imports: [FormsModule, Checkbox, InputText, Field, ButtonModule, Alert, Drawer, Select, MoneyMask],
   styles: `
     .group {
       margin: 0 0 14px;
@@ -44,7 +45,7 @@ interface OwnBill {
       align-items: center;
       justify-content: space-between;
       padding: 6px 0;
-      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      border-bottom: 1px solid var(--app-outline-variant);
       font-size: 13px;
     }
 
@@ -70,7 +71,7 @@ interface OwnBill {
           <h3 class="drawer-subtitle">{{ group.category.name }}</h3>
           <div class="picks">
             @for (template of group.templates; track template.id) {
-              <mat-checkbox [checked]="selected().has(template.id)" (change)="toggle(template.id, $event.checked)">{{ template.name }}</mat-checkbox>
+              <label class="check-line"><p-checkbox [ngModel]="selected().has(template.id)" (ngModelChange)="toggle(template.id, $event)" [binary]="true" /><span>{{ template.name }}</span></label>
             }
           </div>
         </section>
@@ -83,31 +84,25 @@ interface OwnBill {
       @for (own of ownBills(); track $index) {
         <div class="own">
           <span>{{ own.name }}</span>
-          <button matButton="text" type="button" (click)="removeOwn($index)">Remover</button>
+          <button pButton variant="text" severity="secondary" type="button" (click)="removeOwn($index)">Remover</button>
         </div>
       }
       <div class="row3">
-        <mat-form-field>
-          <mat-label>Nome</mat-label>
-          <input matInput type="text" maxlength="100" [value]="ownName()" (input)="ownName.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-field label="Nome"><input pInputText type="text" maxlength="100" [value]="ownName()" (input)="ownName.set($any($event.target).value)" /></app-field>
         <app-select label="Categoria" [options]="categoryOptions()" [value]="ownCategory()" (valueChange)="ownCategory.set($event)" />
-        <mat-form-field>
-          <mat-label>Valor (R$)</mat-label>
-          <input matInput type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="ownAmount()" (input)="ownAmount.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-field label="Valor (R$)"><input pInputText type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="ownAmount()" (input)="ownAmount.set($any($event.target).value)" /></app-field>
       </div>
-      <button matButton="outlined" type="button" [disabled]="!ownValid()" (click)="addOwn()">Adicionar à lista</button>
+      <button pButton variant="outlined" severity="secondary" type="button" [disabled]="!ownValid()" (click)="addOwn()">Adicionar à lista</button>
 
       @if (canJoinMonth()) {
         <hr class="drawer-section" />
-        <mat-checkbox [checked]="includeInMonth()" (change)="includeInMonth.set($event.checked)">Incluir também no mês atual</mat-checkbox>
+        <label class="check-line"><p-checkbox [ngModel]="includeInMonth()" (ngModelChange)="includeInMonth.set($event)" [binary]="true" /><span>Incluir também no mês atual</span></label>
       }
 
       <ng-container drawer-footer>
         <span class="drawer-footer-start drawer-ajuda">{{ total() }} conta(s) selecionada(s)</span>
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy() || total() === 0" (click)="save()">{{ onboarding() ? 'Começar a usar' : 'Adicionar' }}</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy() || total() === 0" (click)="save()">{{ onboarding() ? 'Começar a usar' : 'Adicionar' }}</button>
       </ng-container>
     </app-drawer>
   `

@@ -1,36 +1,31 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, TemplateRef, inject, input, output, viewChild } from '@angular/core';
-import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { Subscription } from 'rxjs';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, output } from '@angular/core';
+import { Dialog } from 'primeng/dialog';
 
 @Component({
   selector: 'app-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule],
+  encapsulation: ViewEncapsulation.None,
+  imports: [Dialog],
   template: `
-    <ng-template #content>
-      <h2 mat-dialog-title>{{ heading() }}</h2>
-      <mat-dialog-content><ng-content /></mat-dialog-content>
-      <mat-dialog-actions align="end"><ng-content select="[modal-footer]" /></mat-dialog-actions>
-    </ng-template>
+    <p-dialog [visible]="true" [modal]="true" [header]="heading()" [closable]="false" [closeOnEscape]="true" [draggable]="false" [style]="panelStyle()" styleClass="app-modal" (onHide)="closed.emit()">
+      <ng-content />
+      <ng-template #footer>
+        <div class="app-modal-footer"><ng-content select="[modal-footer]" /></div>
+      </ng-template>
+    </p-dialog>
+  `,
+  styles: `
+    .app-modal .app-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
   `
 })
-export class Modal implements AfterViewInit, OnDestroy {
-  private readonly dialog = inject(MatDialog);
-  private readonly template = viewChild.required<TemplateRef<unknown>>('content');
-  private reference: MatDialogRef<unknown> | null = null;
-  private subscription: Subscription | null = null;
-
+export class Modal {
   readonly heading = input.required<string>();
   readonly maxWidth = input<string | null>(null);
   readonly closed = output<void>();
 
-  ngAfterViewInit(): void {
-    this.reference = this.dialog.open(this.template(), { maxWidth: this.maxWidth() ?? '560px', width: '100%', enterAnimationDuration: 0, exitAnimationDuration: 0, autoFocus: 'dialog', restoreFocus: false });
-    this.subscription = this.reference.afterClosed().subscribe(() => this.closed.emit());
-  }
-
-  ngOnDestroy(): void {
-    this.subscription?.unsubscribe();
-    this.reference?.close();
-  }
+  protected readonly panelStyle = computed(() => ({ width: '100%', maxWidth: this.maxWidth() ?? '560px' }));
 }

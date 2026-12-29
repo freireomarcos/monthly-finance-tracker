@@ -1,7 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AdminCatalogApi } from '../../core/admin-catalog.api';
@@ -13,6 +9,11 @@ import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
 import { Select, SelectOption } from '../../shared/select';
 import { ToastService } from '../../shared/toast';
+import { ButtonModule } from 'primeng/button';
+import { Field } from '../../shared/field';
+import { InputText } from 'primeng/inputtext';
+import { ToggleSwitch } from 'primeng/toggleswitch';
+import { FormsModule } from '@angular/forms';
 
 export type DomainKind = 'category' | 'method' | 'card' | 'operationType' | 'template';
 export type DomainItem = BillCategory | PaymentMethod | Card | OperationType | BillTemplate;
@@ -33,38 +34,29 @@ const TEXTS: Record<DomainKind, KindText> = {
 @Component({
   selector: 'app-domain-item-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, Alert, Drawer, Select, MoneyMask],
+  imports: [FormsModule, ToggleSwitch, InputText, Field, ButtonModule, Alert, Drawer, Select, MoneyMask],
   template: `
     <app-drawer [heading]="heading()" [narrow]="true" (closed)="closed.emit()">
       @if (error(); as message) {
         <app-alert kind="error">{{ message }}</app-alert>
       }
-      <mat-form-field>
-        <mat-label>Nome *</mat-label>
-        <input matInput type="text" maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" />
-      </mat-form-field>
+      <app-field label="Nome *"><input pInputText type="text" maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" /></app-field>
       @if (kind() === 'category') {
-        <mat-form-field>
-          <mat-label>Ordem de exibição</mat-label>
-          <input matInput type="text" inputmode="numeric" [value]="sortOrder()" (input)="sortOrder.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-field label="Ordem de exibição"><input pInputText type="text" inputmode="numeric" [value]="sortOrder()" (input)="sortOrder.set($any($event.target).value)" /></app-field>
       }
       @if (kind() === 'template') {
         <div class="row2">
           <app-select label="Categoria *" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event)" />
-          <mat-form-field>
-            <mat-label>Valor padrão (R$)</mat-label>
-            <input matInput type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="amount()" (input)="amount.set($any($event.target).value)" />
-          </mat-form-field>
+          <app-field label="Valor padrão (R$)"><input pInputText type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="amount()" (input)="amount.set($any($event.target).value)" /></app-field>
         </div>
         <p class="drawer-ajuda">Contas que os usuários já criaram a partir desta sugestão não mudam.</p>
       }
       @if (item()) {
-        <mat-slide-toggle hideIcon [checked]="active()" (change)="active.set($event.checked)">Ativo</mat-slide-toggle>
+        <label class="switch-line"><p-toggleswitch  [ngModel]="active()" (ngModelChange)="active.set($event)" /><span>Ativo</span></label>
       }
       <ng-container drawer-footer>
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
       </ng-container>
     </app-drawer>
   `

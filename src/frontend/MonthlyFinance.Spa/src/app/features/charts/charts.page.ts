@@ -1,21 +1,25 @@
 import { CurrencyPipe } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { Card } from 'primeng/card';
+import { SelectButton } from 'primeng/selectbutton';
+import { ProgressBar } from 'primeng/progressbar';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import type { EChartsCoreOption } from 'echarts/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
 import { average, commitmentLevel, commitmentPercent, monthShort, nextCompetences, share, variation } from '../../core/charts-rules';
-import { competenceLabel, today } from '../../core/competence-rules';
+import { competenceLabel } from '../../core/competence-rules';
 import { CategoryReportLine, MonthSummary } from '../../core/models';
 import { MonthsApi } from '../../core/months.api';
 import { Alert } from '../../shared/alert';
 import { Chart, chartColors } from '../../shared/chart';
+import { Icon } from '../../shared/icon';
 import { EmptyState } from '../../shared/empty-state';
 import { PageBar } from '../../shared/page-bar';
 import { SectionCard } from '../../shared/section-card';
 import { Select, SelectOption } from '../../shared/select';
+import { TooltipModule } from 'primeng/tooltip';
 
 const MAX_MONTHS = 12;
 const CATEGORY_MONTHS = 6;
@@ -38,52 +42,101 @@ function percentText(value: number, digits = 0): string {
 @Component({
   selector: 'app-charts-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatCardModule, MatProgressBarModule, MatTooltipModule, Alert, Chart, EmptyState, PageBar, SectionCard, Select],
+  imports: [CurrencyPipe, FormsModule, ButtonModule, Card, ProgressBar, SelectButton, TooltipModule, Alert, Chart, EmptyState, Icon, PageBar, SectionCard, Select],
   styles: `
-    .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-      gap: 24px;
-      margin-bottom: 12px;
-      padding: 16px 20px;
-    }
-
-    .hero-title {
-      font-size: 13px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-
-    .hero-percent {
+    .toolbar {
       display: flex;
-      align-items: baseline;
-      gap: 12px;
-      margin: 2px 0 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin: 4px 0 20px;
     }
 
-    .hero-percent strong {
-      font-size: 52px;
-      font-weight: 700;
-      letter-spacing: -2px;
-      line-height: 1;
+    .toolbar app-select {
+      width: 200px;
     }
 
-    .hero-percent span {
-      font-size: 14px;
-      color: var(--mat-sys-on-surface-variant);
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .toolbar .compare-note {
+      font-size: 13px;
+      color: var(--app-on-surface-variant);
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .summary {
+      margin-bottom: 20px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .metric {
+      display: grid;
+      align-content: start;
+      gap: 2px;
+      min-width: 0;
+      padding: 0 20px;
+      border-left: 1px solid var(--app-outline-variant);
+    }
+
+    .metric:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .metric .label {
+      font-size: 12.5px;
+      color: var(--app-on-surface-variant);
+    }
+
+    .metric .value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.4px;
+      line-height: 1.25;
+    }
+
+    .metric .hint {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: var(--app-on-surface-variant);
+    }
+
+    .metric.main .value {
+      font-size: 40px;
+      letter-spacing: -1.2px;
+      line-height: 1.1;
     }
 
     .bar {
       display: block;
-      height: 10px;
-      border-radius: 5px;
-      background: var(--mat-sys-surface-container-highest);
+      height: 8px;
+      margin: 8px 0 4px;
+      border-radius: 4px;
+      background: var(--app-surface-container-highest);
       overflow: hidden;
     }
 
     .bar i {
       display: block;
       height: 100%;
-      border-radius: 5px;
+      border-radius: 4px;
     }
 
     .good {
@@ -95,7 +148,7 @@ function percentText(value: number, digits = 0): string {
     }
 
     .high {
-      color: var(--mat-sys-error);
+      color: var(--app-error);
     }
 
     i.good {
@@ -107,235 +160,214 @@ function percentText(value: number, digits = 0): string {
     }
 
     i.high {
-      background: var(--mat-sys-error);
-    }
-
-    .hero-line {
-      margin-top: 8px;
-      font-size: 13px;
-    }
-
-    .facts {
-      display: grid;
-      align-content: center;
-      gap: 10px;
-      padding-left: 24px;
-      border-left: 1px solid var(--mat-sys-outline-variant);
-    }
-
-    .fact .label,
-    .kpi .label {
-      font-size: 12px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-
-    .fact .value {
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .kpi {
-      justify-content: center;
-      min-height: 78px;
-      padding: 10px 14px;
-    }
-
-    .kpi .value {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 20px;
-      font-weight: 650;
-      letter-spacing: -0.3px;
-      line-height: 1.3;
-    }
-
-    .kpi .hint,
-    .hint {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-size: 11.5px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .wide {
-      grid-column: 1 / -1;
-    }
-
-    .picker {
-      width: 170px;
+      background: var(--app-error);
     }
 
     .negative {
-      color: var(--mat-sys-error);
+      color: var(--app-error);
     }
 
     .positive {
       color: light-dark(#15803d, #4ade80);
     }
 
+    .insights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--app-outline-variant);
+      font-size: 13px;
+    }
+
+    .insights span {
+      color: var(--app-on-surface-variant);
+    }
+
+    .views {
+      display: flex;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .about {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      color: var(--app-on-surface-variant);
+    }
+
     .muted {
       margin: 0;
       padding: 16px 0;
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--app-on-surface-variant);
     }
 
     @media (max-width: 1100px) {
-      .kpis {
+      .metrics {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px 0;
+      }
+
+      .metric:nth-child(3) {
+        padding-left: 0;
+        border-left: 0;
       }
     }
 
     @media (max-width: 900px) {
-      .hero,
       .grid {
         grid-template-columns: minmax(0, 1fr);
       }
+    }
 
-      .facts {
-        padding-left: 0;
+    @media (max-width: 560px) {
+      .metrics {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .metric {
+        padding: 0;
         border-left: 0;
       }
     }
   `,
   template: `
-    <app-page-bar heading="Gráficos" subtitle="Comprometimento da renda e comparativos">
-      @if (points().length > 0) {
-        <app-select class="picker" [compact]="true" label="Mês em foco" [options]="monthOptions()" [value]="selected()" (valueChange)="selectMonth($event)" />
-      }
-    </app-page-bar>
+    <app-page-bar heading="Gráficos" subtitle="Quanto da renda vai para as contas e como isso evolui" />
 
     @if (error(); as message) {
       <app-alert kind="error">{{ message }}</app-alert>
     }
 
     @if (loading()) {
-      <mat-progress-bar mode="indeterminate" aria-label="Carregando" />
+      <p-progress-bar mode="indeterminate" [style]="{ height: '4px' }" aria-label="Carregando" />
     } @else if (focus(); as current) {
-      <mat-card appearance="outlined" class="hero">
-        <div>
-          <div class="hero-title">Comprometimento da renda em {{ selectedLabel() }}</div>
-          @if (commitment(); as value) {
-            <div class="hero-percent">
-              <strong [class]="level()">{{ percent(value) }}</strong>
-              <span>da renda prevista vai para contas</span>
-            </div>
-            <span class="bar" role="progressbar" aria-label="Comprometimento da renda" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="barWidth()"><i [class]="level()" [style.width.%]="barWidth()"></i></span>
-            <div class="hero-line">
-              Receber <strong>{{ current.totals.incomePlanned | currency: 'BRL' }}</strong> · Contas <strong>{{ current.totals.planned | currency: 'BRL' }}</strong> ·
-              @if (current.totals.incomePlanned - current.totals.planned >= 0) {
-                Sobra <strong class="positive">{{ current.totals.incomePlanned - current.totals.planned | currency: 'BRL' }}</strong>
+      <div class="toolbar">
+        <span class="stepper">
+          <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Mês anterior" aria-label="Mês anterior" [disabled]="!canGoBack()" (click)="step(-1)"><app-icon name="chevron-left" /></button>
+          <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Próximo mês" aria-label="Próximo mês" [disabled]="!canGoForward()" (click)="step(1)"><app-icon name="chevron" /></button>
+        </span>
+        <app-select [compact]="true" label="Mês em foco" [options]="monthOptions()" [value]="selected()" (valueChange)="selectMonth($event)" />
+        @if (previous()) {
+          <span class="compare-note">Comparando com {{ previousFullLabel() }}</span>
+        }
+      </div>
+
+      <p-card class="summary">
+        <div class="metrics">
+          <div class="metric main">
+            <div class="label">Comprometimento da renda em {{ selectedLabel() }}</div>
+            @if (commitment(); as value) {
+              <div class="value" [class]="level()">{{ percent(value) }}</div>
+              <span class="bar" role="progressbar" aria-label="Comprometimento da renda" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="barWidth()"><i [class]="level()" [style.width.%]="barWidth()"></i></span>
+              <div class="hint">{{ levelText() }}</div>
+            } @else {
+              <div class="value">-</div>
+              <div class="hint">Cadastre as receitas do mês para calcular</div>
+            }
+          </div>
+
+          <div class="metric">
+            <div class="label">Saldo do mês</div>
+            <div class="value" [class.negative]="balance() < 0" [class.positive]="balance() > 0">{{ balance() | currency: 'BRL' }}</div>
+            <div class="hint">Receitas {{ current.totals.incomePlanned | currency: 'BRL' }} · Contas {{ current.totals.planned | currency: 'BRL' }}</div>
+          </div>
+
+          <div class="metric">
+            <div class="label">Contas do mês</div>
+            <div class="value">{{ current.totals.planned | currency: 'BRL' }}</div>
+            @if (expenseVariation(); as change) {
+              <div class="hint"><span [class.negative]="change.value > 0" [class.positive]="change.value < 0">{{ change.text }}</span> vs. {{ previousLabel() }}</div>
+            } @else {
+              <div class="hint">Sem mês anterior para comparar</div>
+            }
+          </div>
+
+          <div class="metric" [pTooltip]="topCategory()?.name ?? ''">
+            <div class="label">Maior categoria</div>
+            <div class="value">{{ topCategory()?.name ?? '-' }}</div>
+            <div class="hint">{{ topCategory() ? topCategory()!.hint : 'Sem despesas neste mês' }}</div>
+          </div>
+        </div>
+
+        <div class="insights">
+          <span>Comprometimento no mês anterior: <strong>{{ previousText() }}</strong></span>
+          <span>Mês mais caro: <strong>{{ peakText() }}</strong></span>
+          <span>Média: <strong>{{ averageText() }}</strong></span>
+        </div>
+      </p-card>
+
+      <div class="views">
+        <p-selectbutton [options]="viewOptions" optionLabel="label" optionValue="value" [ngModel]="view()" (ngModelChange)="setView($event)" [allowEmpty]="false" aria-label="Visão dos gráficos" />
+      </div>
+
+      @switch (view()) {
+        @case ('overview') {
+          <div class="grid">
+            <app-section-card class="wide" heading="Comprometimento da renda por mês">
+              <p class="about">Parte da renda que vai para as contas. Em vermelho, o mês mais caro; barras claras, a projeção pela média dos últimos 3 meses; linha tracejada, 100% da renda.</p>
+              <app-chart [option]="commitmentOption()" [height]="280" />
+            </app-section-card>
+
+            <app-section-card heading="Receitas x contas por mês">
+              <p class="about">Quanto entra e quanto está previsto para sair em cada mês.</p>
+              <app-chart [option]="flowOption()" [height]="280" />
+            </app-section-card>
+
+            <app-section-card heading="Saldo e projeção">
+              <p class="about">Receitas menos contas. Meses futuros usam a média dos últimos 3 meses.</p>
+              <app-chart [option]="balanceOption()" [height]="280" />
+            </app-section-card>
+          </div>
+        }
+        @case ('categories') {
+          <div class="grid">
+            <app-section-card heading="Peso de cada categoria nas contas">
+              <p class="about">Como as contas de {{ selectedLabel() }} se dividem.</p>
+              @if (categories().length === 0) {
+                <p class="muted">Sem contas neste mês.</p>
               } @else {
-                Falta <strong class="negative">{{ current.totals.planned - current.totals.incomePlanned | currency: 'BRL' }}</strong>
+                <app-chart [option]="shareOption()" [height]="300" />
               }
-            </div>
-          } @else {
-            <div class="hero-percent"><strong>-</strong><span>Sem receitas previstas neste mês</span></div>
-            <div class="hero-line">Cadastre as receitas do mês para ver o comprometimento.</div>
-          }
-        </div>
-        <div class="facts">
-          <div class="fact">
-            <div class="label">Em relação ao mês anterior</div>
-            <div class="value">{{ previousText() }}</div>
+            </app-section-card>
+
+            <app-section-card heading="Peso de cada categoria na renda">
+              <p class="about">Quanto de cada R$ 100 recebidos vai para cada categoria.</p>
+              @if (categories().length === 0) {
+                <p class="muted">Sem contas neste mês.</p>
+              } @else {
+                <app-chart [option]="incomeShareOption()" [height]="300" />
+              }
+            </app-section-card>
+
+            <app-section-card class="wide" heading="Categorias: mês em foco x média dos meses anteriores">
+              @if (compareRows().length === 0) {
+                <p class="muted">É preciso ao menos um mês anterior para comparar.</p>
+              } @else {
+                <p class="about">{{ compareNote() }}</p>
+                <app-chart [option]="compareOption()" [height]="compareHeight()" />
+              }
+            </app-section-card>
           </div>
-          <div class="fact">
-            <div class="label">Mês de maior custo</div>
-            <div class="value">{{ peakText() }}</div>
+        }
+        @case ('evolution') {
+          <div class="grid">
+            <app-section-card class="wide" heading="Categorias ao longo dos meses">
+              <p class="about">Quanto cada categoria pesou nos últimos meses.</p>
+              <app-chart [option]="stackedOption()" [height]="320" />
+            </app-section-card>
           </div>
-          <div class="fact">
-            <div class="label">Comprometimento médio</div>
-            <div class="value">{{ averageText() }}</div>
-          </div>
-        </div>
-      </mat-card>
-
-      <div class="kpis">
-        <mat-card appearance="outlined" class="kpi">
-          <div class="label">Despesas previstas</div>
-          <div class="value">{{ current.totals.planned | currency: 'BRL' }}</div>
-          <div class="hint">Média dos últimos {{ averageSize() }} meses: {{ expenseAverage() | currency: 'BRL' }}</div>
-        </mat-card>
-        <mat-card appearance="outlined" class="kpi">
-          <div class="label">Variação das despesas</div>
-          @if (expenseVariation(); as change) {
-            <div class="value" [class.negative]="change.value > 0" [class.positive]="change.value < 0">{{ change.text }}</div>
-            <div class="hint">Comparado a {{ previousLabel() }}</div>
-          } @else {
-            <div class="value">-</div>
-            <div class="hint">Sem mês anterior para comparar</div>
-          }
-        </mat-card>
-        <mat-card appearance="outlined" class="kpi" [matTooltip]="topCategory()?.name ?? ''">
-          <div class="label">Maior categoria</div>
-          <div class="value">{{ topCategory()?.name ?? '-' }}</div>
-          <div class="hint">{{ topCategory() ? topCategory()!.hint : 'Sem despesas neste mês' }}</div>
-        </mat-card>
-        <mat-card appearance="outlined" class="kpi">
-          <div class="label">Balanço esperado</div>
-          <div class="value" [class.negative]="current.totals.incomePlanned - current.totals.planned < 0">{{ current.totals.incomePlanned - current.totals.planned | currency: 'BRL' }}</div>
-          <div class="hint">Receitas - despesas previstas</div>
-        </mat-card>
-      </div>
-
-      <div class="grid">
-        <app-section-card heading="Quanto cada categoria representa das despesas">
-          @if (categories().length === 0) {
-            <p class="muted">Sem despesas neste mês.</p>
-          } @else {
-            <app-chart [option]="shareOption()" [height]="300" />
-          }
-        </app-section-card>
-
-        <app-section-card heading="Quanto cada categoria pesa na renda">
-          @if (categories().length === 0) {
-            <p class="muted">Sem despesas neste mês.</p>
-          } @else {
-            <app-chart [option]="incomeShareOption()" [height]="300" />
-          }
-        </app-section-card>
-
-        <app-section-card class="wide" heading="Comprometimento da renda por mês">
-          <app-chart [option]="commitmentOption()" [height]="280" />
-          <p class="hint muted">Em vermelho, o mês de maior custo. Barras claras: projeção dos próximos meses pela média dos últimos 3. A linha tracejada marca 100% da renda.</p>
-        </app-section-card>
-
-        <app-section-card class="wide" heading="Categorias: mês em foco x média dos meses anteriores">
-          @if (compareRows().length === 0) {
-            <p class="muted">É preciso ao menos um mês anterior para comparar.</p>
-          } @else {
-            <app-chart [option]="compareOption()" [height]="compareHeight()" />
-            <p class="hint muted">{{ compareNote() }}</p>
-          }
-        </app-section-card>
-
-        <app-section-card heading="Receitas x despesas por mês">
-          <app-chart [option]="flowOption()" [height]="280" />
-        </app-section-card>
-
-        <app-section-card heading="Balanço esperado e projeção">
-          <app-chart [option]="balanceOption()" [height]="280" />
-          <p class="hint muted">Meses futuros usam a média de receitas e despesas dos últimos 3 meses.</p>
-        </app-section-card>
-
-        <app-section-card class="wide" heading="Categorias ao longo dos meses">
-          <app-chart [option]="stackedOption()" [height]="300" />
-        </app-section-card>
-      </div>
+        }
+      }
     } @else {
       <app-empty-state>Abra um mês em Controle mensal para ver os gráficos.</app-empty-state>
     }
@@ -359,6 +391,22 @@ export class ChartsPage implements OnInit {
     return index > 0 ? this.points()[index - 1] : null;
   });
 
+  protected readonly viewOptions = [
+    { label: 'Visão geral', value: 'overview' },
+    { label: 'Categorias', value: 'categories' },
+    { label: 'Evolução', value: 'evolution' }
+  ];
+  protected readonly view = signal<'overview' | 'categories' | 'evolution'>('overview');
+  protected readonly balance = computed(() => (this.focus() ? this.focus()!.totals.incomePlanned - this.focus()!.totals.planned : 0));
+  protected readonly focusIndex = computed(() => this.points().findIndex((point) => point.competence === this.focus()?.competence));
+  protected readonly canGoBack = computed(() => this.focusIndex() > 0);
+  protected readonly canGoForward = computed(() => this.focusIndex() >= 0 && this.focusIndex() < this.points().length - 1);
+  protected readonly previousFullLabel = computed(() => (this.previous() ? competenceLabel(this.previous()!.competence) : ''));
+  protected readonly levelText = computed(() => {
+    const level = this.level();
+    return level === 'good' ? 'Dentro do confortável: até 60% da renda' : level === 'warn' ? 'Atenção: entre 60% e 80% da renda' : 'Alto: acima de 80% da renda';
+  });
+
   protected readonly selectedLabel = computed(() => (this.focus() ? competenceLabel(this.focus()!.competence) : ''));
   protected readonly previousLabel = computed(() => monthShort(this.previous()?.competence ?? ''));
 
@@ -374,12 +422,7 @@ export class ChartsPage implements OnInit {
   protected readonly level = computed(() => commitmentLevel(this.commitment() ?? 0));
   protected readonly barWidth = computed(() => Math.min(100, Math.round(this.commitment() ?? 0)));
 
-  private readonly currentKey = `${today().slice(0, 7)}-01`;
-
-  private readonly recent = computed(() => {
-    const upToNow = this.points().filter((point) => point.competence <= this.currentKey);
-    return (upToNow.length > 0 ? upToNow : this.points()).slice(-3);
-  });
+  private readonly recent = computed(() => this.points().slice(-3));
   protected readonly averageSize = computed(() => this.recent().length);
   protected readonly expenseAverage = computed(() => average(this.recent().map((point) => point.totals.planned)));
 
@@ -411,9 +454,7 @@ export class ChartsPage implements OnInit {
       return `${monthShort(previous.competence)}: sem receitas`;
     }
 
-    const diff = current - before;
-    const sign = diff > 0 ? '+' : '';
-    return `${sign}${diff.toFixed(1).replace('.', ',')} pontos (${monthShort(previous.competence)}: ${percentText(before)})`;
+    return `${percentText(before)} em ${monthShort(previous.competence)}`;
   });
 
   private readonly peak = computed(() => this.points().reduce<MonthSummary | null>((top, point) => (top === null || point.totals.planned > top.totals.planned ? point : top), null));
@@ -516,7 +557,7 @@ export class ChartsPage implements OnInit {
 
         const point = points[index];
         const value = commitmentPercent(point.totals.planned, point.totals.incomePlanned);
-        return `${monthShort(point.competence)}: ${value === null ? 'sem receitas' : percentText(value, 1)}<br/>Contas ${money(point.totals.planned)} · Receber ${money(point.totals.incomePlanned)}`;
+        return `${monthShort(point.competence)}: ${value === null ? 'sem receitas' : percentText(value, 1)}<br/>Contas ${money(point.totals.planned)} · Receitas ${money(point.totals.incomePlanned)}`;
       } },
       xAxis: { type: 'category', data: labels },
       yAxis: { type: 'value', max: (value: { max: number }) => Math.max(110, Math.ceil((value.max * 1.15) / 10) * 10), axisLabel: { formatter: (value: number) => `${value}%` } },
@@ -607,7 +648,7 @@ export class ChartsPage implements OnInit {
       xAxis: { type: 'category', data: points.map((point) => monthShort(point.competence)) },
       yAxis: { type: 'value', axisLabel: { formatter: (value: number) => compact(value) } },
       series: [
-        { name: 'Receitas previstas', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.incomePlanned) },
+        { name: 'Receitas', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.incomePlanned) },
         { name: 'Despesas previstas', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.planned) },
         { name: 'Pago', type: 'bar', barMaxWidth: 28, data: points.map((point) => point.totals.paid) }
       ]
@@ -637,7 +678,7 @@ export class ChartsPage implements OnInit {
       yAxis: { type: 'value', axisLabel: { formatter: (value: number) => compact(value) } },
       series: [
         {
-          name: 'Balanço esperado',
+          name: 'Saldo',
           type: 'line',
           smooth: false,
           symbolSize: 7,
@@ -689,15 +730,25 @@ export class ChartsPage implements OnInit {
         const recent = this.points().slice(-CATEGORY_MONTHS);
         const lines = await Promise.all(recent.map((point) => firstValueFrom(this.monthsApi.categories(point.competence))));
         this.history.set(recent.map((point, index) => ({ competence: point.competence, lines: lines[index] })));
-        const focus = this.points().find((point) => point.competence === this.currentKey) ?? latest;
-        this.selected.set(focus.competence);
-        const known = this.history().find((month) => month.competence === focus.competence);
-        this.categories.set(known ? known.lines : await firstValueFrom(this.monthsApi.categories(focus.competence)));
+        this.selected.set(latest.competence);
+        const known = this.history().find((month) => month.competence === latest.competence);
+        this.categories.set(known ? known.lines : await firstValueFrom(this.monthsApi.categories(latest.competence)));
       }
     } catch (failure) {
       this.error.set(apiErrorMessage(failure, 'Não foi possível carregar os gráficos.'));
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  protected setView(value: 'overview' | 'categories' | 'evolution'): void {
+    this.view.set(value);
+  }
+
+  protected async step(delta: number): Promise<void> {
+    const target = this.points()[this.focusIndex() + delta];
+    if (target) {
+      await this.selectMonth(target.competence);
     }
   }
 

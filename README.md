@@ -13,13 +13,14 @@ The interface is in Brazilian Portuguese and the currency is BRL.
 - Only the latest month is editable, previous months are read-only (also in the API).
 - Opening a new month clones the previous one (active bills, planned amounts and unreceived incomes).
 - History, charts and a category report.
+- Month board with drag and drop: drop a bill on Paid or Partial to open its payment drawer.
 - Admin area to manage categories, payment methods and bill templates.
 - Roles `User` and `Administrator`.
 
 ## Stack
 
 - .NET 11, ASP.NET Core Web API
-- Angular 22 single-page app (standalone, zoneless, signals, Angular Material, ECharts)
+- Angular 22 single-page app (standalone, zoneless, signals, PrimeNG, ECharts)
 - SQL Server, EF Core for writes and migrations, Dapper for reads
 - Hexagonal architecture with a result pattern, no mediator
 - FluentValidation in the handlers
@@ -60,7 +61,7 @@ Requirements: .NET 11 SDK, a recent Node.js LTS and a SQL Server instance (Local
 
 3. In Google Cloud, create an OAuth client of type Web application and add the app origin (for example `http://localhost:4200`) to the authorized JavaScript origins.
 
-4. Copy `src/frontend/MonthlyFinance.Spa/public/config.example.json` to `config.json` in the same folder and fill `googleClientId` and `apiBaseUrl`.
+4. Copy `src/frontend/MonthlyFinance.Spa/public/config.example.json` to `config.json` in the same folder and fill `googleClientId` and `apiBaseUrl`. PrimeNG 22 uses the PrimeUI License: request a free Community key at https://primeui.dev (individuals and non-commercial open source qualify, yearly renewal) and set it as `primeLicense`. Without it the app works but shows a red license notice.
 
 5. Run both projects:
 

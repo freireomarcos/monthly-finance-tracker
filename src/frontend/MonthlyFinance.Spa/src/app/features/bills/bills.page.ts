@@ -1,8 +1,10 @@
 import { CurrencyPipe } from '@angular/common';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
+import { FormsModule } from '@angular/forms';
+import { Card } from 'primeng/card';
+import { InputText } from 'primeng/inputtext';
+import { SelectButton } from 'primeng/selectbutton';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'primeng/tooltip';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -12,40 +14,98 @@ import { Catalog, UserBill } from '../../core/models';
 import { UserBillsApi } from '../../core/user-bills.api';
 import { Alert } from '../../shared/alert';
 import { EmptyState } from '../../shared/empty-state';
+import { Field } from '../../shared/field';
 import { PageBar } from '../../shared/page-bar';
+import { Select, SelectOption } from '../../shared/select';
 import { Tag } from '../../shared/tag';
 import { BillDrawer } from './bill-drawer';
 import { TemplatesDrawer } from './templates-drawer';
+import { ButtonModule } from 'primeng/button';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-bills-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, MatButtonModule, MatCardModule, MatIconModule, MatTableModule, Alert, EmptyState, PageBar, Tag, BillDrawer, TemplatesDrawer],
+  imports: [CurrencyPipe, FormsModule, ButtonModule, TooltipModule, Card, InputText, SelectButton, TableModule, Icon, Alert, EmptyState, Field, PageBar, Select, Tag, BillDrawer, TemplatesDrawer],
   styles: `
-    table {
-      width: 100%;
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin: 0 0 16px;
+    }
+
+    .toolbar app-field.search {
+      width: 300px;
+    }
+
+    .toolbar app-select {
+      width: 220px;
+    }
+
+    .toolbar .p-inputtext,
+    .toolbar .p-select {
+      box-sizing: border-box;
+      height: 2.75rem;
+    }
+
+    .toolbar .p-select .p-select-label {
+      display: flex;
+      align-items: center;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .count {
+      font-size: 13px;
+      color: var(--app-on-surface-variant);
+    }
+
+    .name {
+      display: grid;
+      gap: 2px;
+    }
+
+    .name strong {
+      font-weight: 600;
+    }
+
+    .name span {
+      font-size: 12.5px;
+      color: var(--app-on-surface-variant);
     }
 
     .num {
       text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
-    .inactive {
-      color: var(--mat-sys-on-surface-variant);
+    .amount {
+      font-weight: 600;
+    }
+
+    .inactive .name strong,
+    .inactive .amount {
+      color: var(--app-on-surface-variant);
+    }
+
+    .empty-row {
+      padding: 32px 0;
+      text-align: center;
+      color: var(--app-on-surface-variant);
     }
 
     tr.item-row {
       cursor: pointer;
     }
-
-    tr.item-row:hover {
-      background: var(--mat-sys-surface-container-low);
-    }
   `,
   template: `
     <app-page-bar heading="Minhas contas" subtitle="Cadastro das contas que se repetem todo mês">
-      <button matButton="outlined" type="button" (click)="templatesOpen.set(true)"><mat-icon svgIcon="plus" />Adicionar de sugestões</button>
-      <button matButton="filled" type="button" (click)="editing.set('new')"><mat-icon svgIcon="plus" />Nova conta</button>
+      <button pButton variant="outlined" severity="secondary" type="button" (click)="templatesOpen.set(true)"><app-icon name="plus" />Adicionar de sugestões</button>
+      <button pButton type="button" (click)="editing.set('new')"><app-icon name="plus" />Nova conta</button>
     </app-page-bar>
 
     @if (error(); as message) {
@@ -55,39 +115,51 @@ import { TemplatesDrawer } from './templates-drawer';
     @if (loaded() && bills().length === 0) {
       <app-empty-state>
         Nenhuma conta cadastrada
-        <button empty-action matButton="filled" type="button" (click)="templatesOpen.set(true)">Escolher contas</button>
+        <button empty-action pButton type="button" (click)="templatesOpen.set(true)">Escolher contas</button>
       </app-empty-state>
     } @else {
-      <mat-card appearance="outlined">
-        <table mat-table [dataSource]="bills()">
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef>Conta</th>
-            <td mat-cell *matCellDef="let bill" [class.inactive]="!bill.isActive">{{ bill.name }}</td>
-          </ng-container>
-          <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef>Categoria</th>
-            <td mat-cell *matCellDef="let bill">{{ categoryName(bill.billCategoryId) }}</td>
-          </ng-container>
-          <ng-container matColumnDef="dueDay">
-            <th mat-header-cell *matHeaderCellDef>Vencimento</th>
-            <td mat-cell *matCellDef="let bill">{{ bill.dueDay ? 'Dia ' + bill.dueDay : '-' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="amount">
-            <th mat-header-cell *matHeaderCellDef class="num">Valor padrão</th>
-            <td mat-cell *matCellDef="let bill" class="num">{{ bill.defaultAmount | currency: 'BRL' }}</td>
-          </ng-container>
-          <ng-container matColumnDef="origin">
-            <th mat-header-cell *matHeaderCellDef>Origem</th>
-            <td mat-cell *matCellDef="let bill"><app-tag [color]="bill.billTemplateId ? 'steel' : 'slate'" [text]="bill.billTemplateId ? 'Template' : 'Própria'" /></td>
-          </ng-container>
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>Situação</th>
-            <td mat-cell *matCellDef="let bill"><app-tag [color]="bill.isActive ? 'teal' : 'slate'" [text]="bill.isActive ? 'Ativa' : 'Inativa'" /></td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="columns"></tr>
-          <tr mat-row class="item-row" *matRowDef="let row; columns: columns" (click)="editing.set(row)"></tr>
-        </table>
-      </mat-card>
+      <div class="toolbar">
+        <app-field class="compact search" label="Buscar conta">
+          <input pInputText type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </app-field>
+        <app-select [compact]="true" label="Categoria" [options]="categoryOptions()" [value]="categoryFilter()" (valueChange)="setCategory($event)" />
+        <p-selectbutton [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="status()" (ngModelChange)="status.set($event)" [allowEmpty]="false" aria-label="Situação" />
+        <span class="spacer"></span>
+        <span class="count">{{ filtered().length }} de {{ bills().length }} contas</span>
+      </div>
+
+      <p-card class="card-flush">
+        <p-table [value]="filtered()" [rowHover]="true" [paginator]="filtered().length > pageSize" [rows]="pageSize" [rowsPerPageOptions]="[10, 20, 50]" currentPageReportTemplate="{first}-{last} de {totalRecords}" [showCurrentPageReport]="true">
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="name">Conta <p-sorticon field="name" /></th>
+              <th pSortableColumn="dueDay">Vencimento <p-sorticon field="dueDay" /></th>
+              <th pSortableColumn="defaultAmount" class="num">Valor padrão <p-sorticon field="defaultAmount" /></th>
+              <th>Origem</th>
+              <th>Situação</th>
+              <th class="num"><span class="sr-only">Ações</span></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-bill>
+            <tr class="item-row" [class.inactive]="!bill.isActive" (click)="editing.set(bill)">
+              <td>
+                <div class="name">
+                  <strong>{{ bill.name }}</strong>
+                  <span>{{ categoryName(bill.billCategoryId) }}</span>
+                </div>
+              </td>
+              <td>{{ bill.dueDay ? 'Dia ' + bill.dueDay : '-' }}</td>
+              <td class="num amount">{{ bill.defaultAmount | currency: 'BRL' }}</td>
+              <td><app-tag [color]="bill.billTemplateId ? 'steel' : 'slate'" [text]="bill.billTemplateId ? 'Sugestão' : 'Própria'" /></td>
+              <td><app-tag [color]="bill.isActive ? 'teal' : 'slate'" [text]="bill.isActive ? 'Ativa' : 'Inativa'" /></td>
+              <td class="num"><button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Editar conta" aria-label="Editar conta" (click)="editing.set(bill); $event.stopPropagation()"><app-icon name="edit" /></button></td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="6" class="empty-row">Nenhuma conta encontrada com esses filtros.</td></tr>
+          </ng-template>
+        </p-table>
+      </p-card>
     }
 
     @if (editing(); as target) {
@@ -104,7 +176,28 @@ export class BillsPage implements OnInit {
   private readonly catalogApi = inject(CatalogApi);
   private readonly months = inject(MonthsApi);
 
-  protected readonly columns = ['name', 'category', 'dueDay', 'amount', 'origin', 'status'];
+  protected readonly pageSize = 20;
+  protected readonly statusOptions = [
+    { label: 'Todas', value: 'all' },
+    { label: 'Ativas', value: 'active' },
+    { label: 'Inativas', value: 'inactive' }
+  ];
+  protected readonly search = signal('');
+  protected readonly status = signal<'all' | 'active' | 'inactive'>('active');
+  protected readonly category = signal<number | null>(null);
+  protected readonly categoryFilter = computed(() => this.category() ?? -1);
+  protected readonly categoryOptions = computed<SelectOption<number>[]>(() => [
+    { value: -1, label: 'Todas' },
+    ...(this.catalog()?.categories ?? []).map((category) => ({ value: category.id, label: category.name }))
+  ]);
+  protected readonly filtered = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const category = this.category();
+    const status = this.status();
+    return this.bills()
+      .filter((bill) => (status === 'all' || bill.isActive === (status === 'active')) && (category === null || bill.billCategoryId === category) && (term.length === 0 || bill.name.toLowerCase().includes(term)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  });
   protected readonly bills = signal<UserBill[]>([]);
   protected readonly catalog = signal<Catalog | null>(null);
   protected readonly hasMonth = signal(false);
@@ -118,6 +211,10 @@ export class BillsPage implements OnInit {
   async ngOnInit(): Promise<void> {
     this.catalog.set(await firstValueFrom(this.catalogApi.catalog()));
     await this.load();
+  }
+
+  protected setCategory(value: number | null): void {
+    this.category.set(value === null || value < 0 ? null : value);
   }
 
   protected categoryName(id: number): string {

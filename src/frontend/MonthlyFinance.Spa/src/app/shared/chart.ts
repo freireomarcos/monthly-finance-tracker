@@ -36,11 +36,11 @@ export function chartColors(): ChartColors {
     palette: dark
       ? ['#4F6FA8', '#7FA1D8', '#2DD4BF', '#FBBF24', '#C4B5FD', '#FB7185', '#A5B4FC', '#94A3B8']
       : ['#2B416B', '#4F6FA8', '#0D9488', '#D97706', '#7C3AED', '#E11D48', '#6366F1', '#64748B'],
-    text: resolve('--mat-sys-on-surface', dark ? '#E8ECF3' : '#111827'),
-    muted: resolve('--mat-sys-on-surface-variant', dark ? '#AEB7C6' : '#4B5563'),
-    line: resolve('--mat-sys-outline-variant', dark ? '#273244' : '#E2E6EC'),
-    surface: resolve('--mat-sys-surface', dark ? '#131A24' : '#FFFFFF'),
-    error: resolve('--mat-sys-error', dark ? '#FB7185' : '#E11D48')
+    text: resolve('--app-on-surface', dark ? '#E8ECF3' : '#111827'),
+    muted: resolve('--app-on-surface-variant', dark ? '#AEB7C6' : '#4B5563'),
+    line: resolve('--app-outline-variant', dark ? '#273244' : '#E2E6EC'),
+    surface: resolve('--app-surface', dark ? '#131A24' : '#FFFFFF'),
+    error: resolve('--app-error', dark ? '#FB7185' : '#E11D48')
   };
 }
 

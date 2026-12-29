@@ -1,26 +1,15 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject, input } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
-import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { ICONS, MENU_ICONS } from './icons';
 
-const SVG_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-
-export function registerIcons(registry: MatIconRegistry, sanitizer: DomSanitizer): void {
-  for (const [name, body] of Object.entries(ICONS)) {
-    registry.addSvgIconLiteral(name, sanitizer.bypassSecurityTrustHtml(`${SVG_OPEN}${body}</svg>`));
-  }
-
-  for (const [name, body] of Object.entries(MENU_ICONS)) {
-    registry.addSvgIconLiteralInNamespace('menu', name, sanitizer.bypassSecurityTrustHtml(`${SVG_OPEN}${body}</svg>`));
-  }
-}
+const SVG_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 
 @Component({
   selector: 'app-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [MatIconModule],
-  template: `<mat-icon [svgIcon]="key()" [style.width.px]="size()" [style.height.px]="size()" [style.fontSize.px]="size()" aria-hidden="true" />`,
+  host: { '[style.width.px]': 'size()', '[style.height.px]': 'size()', 'aria-hidden': 'true' },
+  template: `<span class="app-icon-svg" [innerHTML]="svg()"></span>`,
   styles: `
     app-icon {
       flex: none;
@@ -30,21 +19,22 @@ export function registerIcons(registry: MatIconRegistry, sanitizer: DomSanitizer
       line-height: 0;
     }
 
-    app-icon mat-icon {
-      flex: none;
-      overflow: visible;
-    }
-
-    app-icon mat-icon svg {
+    app-icon .app-icon-svg {
+      display: block;
       width: 100%;
       height: 100%;
     }
   `
 })
 export class Icon {
+  private readonly sanitizer = inject(DomSanitizer);
+
   readonly name = input.required<string>();
   readonly size = input(16);
   readonly menu = input(false);
 
-  protected readonly key = computed(() => (this.menu() ? `menu:${this.name()}` : this.name()));
+  protected readonly svg = computed(() => {
+    const body = (this.menu() ? MENU_ICONS : ICONS)[this.name()] ?? '';
+    return this.sanitizer.bypassSecurityTrustHtml(`${SVG_OPEN}${body}</svg>`);
+  });
 }

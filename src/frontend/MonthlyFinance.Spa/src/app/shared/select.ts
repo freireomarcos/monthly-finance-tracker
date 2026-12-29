@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, model } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { FloatLabel } from 'primeng/floatlabel';
+import { Select as PrimeSelect } from 'primeng/select';
 
 export interface SelectOption<T> {
   value: T;
@@ -16,61 +15,72 @@ const SEARCH_THRESHOLD = 7;
 @Component({
   selector: 'app-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatSelectModule, MatAutocompleteModule, MatInputModule],
+  encapsulation: ViewEncapsulation.None,
+  host: { '[class.compact]': 'compact()' },
+  imports: [FormsModule, FloatLabel, PrimeSelect],
   styles: `
-    .select-meta {
-      margin-left: 6px;
-      font-size: 12px;
-      color: var(--mat-sys-on-surface-variant);
+    app-select {
+      display: block;
+      margin-bottom: 18px;
     }
 
-    mat-form-field.dropdown {
-      --mat-form-field-container-vertical-padding: 8px;
+    app-select.compact {
+      margin-bottom: 0;
+    }
+
+    app-select p-floatlabel {
+      display: block;
+    }
+
+    app-select .p-select {
+      width: 100%;
+    }
+
+    app-select .select-meta {
+      margin-left: 6px;
+      font-size: 12px;
+      color: var(--app-on-surface-variant);
+    }
+
+    app-select .select-hint {
+      display: block;
+      margin: 4px 2px 0;
+      font-size: 11px;
+      color: var(--app-on-surface-variant);
     }
   `,
   template: `
-    <mat-form-field [class]="styleClass()" [class.dropdown]="!showSearch()" [subscriptSizing]="compact() ? 'dynamic' : 'fixed'">
+    <p-floatlabel variant="on">
+      <p-select
+        [inputId]="id() ?? undefined"
+        [options]="options()"
+        optionLabel="label"
+        optionValue="value"
+        optionDisabled="disabled"
+        [ngModel]="value()"
+        (ngModelChange)="value.set($event)"
+        [filter]="showSearch()"
+        filterBy="label"
+        [placeholder]="label() ? ' ' : placeholder()"
+        [disabled]="disabled()"
+        [ariaLabel]="ariaLabel() ?? undefined"
+        [class]="styleClass()"
+        appendTo="body"
+      >
+        <ng-template #item let-option>
+          {{ option.label }}
+          @if (option.meta) {
+            <small class="select-meta">{{ option.meta }}</small>
+          }
+        </ng-template>
+      </p-select>
       @if (label()) {
-        <mat-label>{{ label() }}</mat-label>
+        <label [attr.for]="id()">{{ label() }}</label>
       }
-      @if (showSearch()) {
-        <input
-          matInput
-          [attr.id]="id()"
-          [matAutocomplete]="auto"
-          [placeholder]="placeholder()"
-          [disabled]="disabled()"
-          [attr.aria-label]="ariaLabel()"
-          [value]="text()"
-          (input)="onType($any($event.target).value)"
-          (blur)="typing.set(false)"
-        />
-        <mat-autocomplete #auto="matAutocomplete" (optionSelected)="pick($event.option.value)">
-          @for (option of filtered(); track option.value) {
-            <mat-option [value]="option.value" [disabled]="option.disabled">
-              {{ option.label }}
-              @if (option.meta) {
-                <small class="select-meta">{{ option.meta }}</small>
-              }
-            </mat-option>
-          }
-        </mat-autocomplete>
-      } @else {
-        <mat-select [attr.id]="id()" [value]="value()" [placeholder]="placeholder()" [disabled]="disabled()" [attr.aria-label]="ariaLabel()" (selectionChange)="pick($event.value)">
-          @for (option of options(); track option.value) {
-            <mat-option [value]="option.value" [disabled]="option.disabled">
-              {{ option.label }}
-              @if (option.meta) {
-                <small class="select-meta">{{ option.meta }}</small>
-              }
-            </mat-option>
-          }
-        </mat-select>
-      }
-      @if (hint()) {
-        <mat-hint>{{ hint() }}</mat-hint>
-      }
-    </mat-form-field>
+    </p-floatlabel>
+    @if (hint()) {
+      <small class="select-hint">{{ hint() }}</small>
+    }
   `
 })
 export class Select<T> {
@@ -86,24 +96,5 @@ export class Select<T> {
   readonly ariaLabel = input<string | null>(null);
   readonly styleClass = input('');
 
-  protected readonly typing = signal(false);
-  protected readonly query = signal('');
-
   protected readonly showSearch = computed(() => this.searchable() ?? this.options().length > SEARCH_THRESHOLD);
-  protected readonly selectedLabel = computed(() => this.options().find((option) => option.value === this.value())?.label ?? '');
-  protected readonly text = computed(() => (this.typing() ? this.query() : this.selectedLabel()));
-  protected readonly filtered = computed(() => {
-    const term = this.typing() ? this.query().trim().toLowerCase() : '';
-    return term ? this.options().filter((option) => option.label.toLowerCase().includes(term)) : this.options();
-  });
-
-  protected onType(text: string): void {
-    this.query.set(text);
-    this.typing.set(true);
-  }
-
-  protected pick(value: T): void {
-    this.typing.set(false);
-    this.value.set(value);
-  }
 }

@@ -1,11 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatIconModule } from '@angular/material/icon';
-import { MAT_DATE_FORMATS } from '@angular/material/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -17,47 +9,24 @@ import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
 import { Select, SelectOption } from '../../shared/select';
 import { ToastService } from '../../shared/toast';
-
-const DAY_ONLY_FORMATS = {
-  parse: { dateInput: null },
-  display: {
-    dateInput: { day: '2-digit' },
-    monthYearLabel: { year: 'numeric', month: 'short' },
-    dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' },
-    monthYearA11yLabel: { year: 'numeric', month: 'long' }
-  }
-};
+import { ButtonModule } from 'primeng/button';
+import { Field } from '../../shared/field';
+import { InputText } from 'primeng/inputtext';
+import { ToggleSwitch } from 'primeng/toggleswitch';
+import { FormsModule } from '@angular/forms';
+import { Checkbox } from 'primeng/checkbox';
+import { InputNumber } from 'primeng/inputnumber';
 
 @Component({
   selector: 'app-bill-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, Alert, Drawer, Select, MoneyMask],
-  providers: [{ provide: MAT_DATE_FORMATS, useValue: DAY_ONLY_FORMATS }],
+  imports: [Checkbox, FormsModule, ToggleSwitch, InputText, Field, ButtonModule, InputNumber, Alert, Drawer, Select, MoneyMask],
   styles: `
     .pair {
       display: grid;
       grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       gap: 0 12px;
       align-items: start;
-    }
-
-    .pair ::ng-deep .mat-mdc-form-field-infix {
-      width: auto;
-      min-width: 0;
-    }
-
-    .suffixes {
-      display: inline-flex;
-      align-items: center;
-      white-space: nowrap;
-    }
-
-    .clear {
-      --mat-icon-button-state-layer-size: 28px;
-      --mat-icon-button-icon-size: 16px;
-      width: 28px;
-      height: 28px;
-      padding: 0;
     }
   `,
   template: `
@@ -67,42 +36,23 @@ const DAY_ONLY_FORMATS = {
       }
       <p class="drawer-ajuda">A conta fica no seu cadastro e entra em cada mês novo. O valor padrão só vale para contas novas.</p>
       <div class="pair">
-        <mat-form-field>
-          <mat-label>Nome da conta *</mat-label>
-          <input matInput type="text" maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Vencimento</mat-label>
-          <input matInput readonly placeholder="Dia do mês" [matDatepicker]="duePicker" [value]="dueDate()" (dateChange)="dueDay.set($event.value ? $event.value.getDate() : null)" (click)="duePicker.open()" />
-          <span matIconSuffix class="suffixes">
-            @if (dueDay() !== null) {
-              <button matIconButton type="button" class="clear" aria-label="Remover vencimento" (click)="dueDay.set(null)"><mat-icon svgIcon="x" /></button>
-            }
-            <mat-datepicker-toggle [for]="duePicker" />
-          </span>
-          <mat-datepicker #duePicker [startAt]="monthStart" />
-        </mat-form-field>
+        <app-field label="Nome da conta *"><input pInputText type="text" maxlength="100" [value]="name()" (input)="name.set($any($event.target).value)" /></app-field>
+        <app-field label="Vencimento (dia do mês)"><p-inputnumber [ngModel]="dueDay()" (ngModelChange)="dueDay.set($event)" [min]="1" [max]="31" [useGrouping]="false" placeholder="Opcional" [showClear]="true" /></app-field>
       </div>
       <div class="pair">
         <app-select label="Categoria *" [options]="categoryOptions()" [value]="categoryId()" (valueChange)="categoryId.set($event)" />
-        <mat-form-field>
-          <mat-label>Valor padrão (R$)</mat-label>
-          <input matInput type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="amount()" (input)="amount.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-field label="Valor padrão (R$)"><input pInputText type="text" inputmode="decimal" appMoney placeholder="0,00" [value]="amount()" (input)="amount.set($any($event.target).value)" /></app-field>
       </div>
-      <mat-form-field>
-        <mat-label>Observação</mat-label>
-        <input matInput type="text" maxlength="500" [value]="notes()" (input)="notes.set($any($event.target).value)" />
-      </mat-form-field>
+      <app-field label="Observação"><input pInputText type="text" maxlength="500" [value]="notes()" (input)="notes.set($any($event.target).value)" /></app-field>
       @if (!bill() && canJoinMonth()) {
-        <mat-checkbox [checked]="includeInMonth()" (change)="includeInMonth.set($event.checked)">Incluir também no mês atual</mat-checkbox>
+        <label class="check-line"><p-checkbox [ngModel]="includeInMonth()" (ngModelChange)="includeInMonth.set($event)" [binary]="true" /><span>Incluir também no mês atual</span></label>
       }
       @if (bill()) {
-        <mat-slide-toggle hideIcon [checked]="active()" (change)="active.set($event.checked)">Conta ativa</mat-slide-toggle>
+        <label class="switch-line"><p-toggleswitch  [ngModel]="active()" (ngModelChange)="active.set($event)" /><span>Conta ativa</span></label>
       }
       <ng-container drawer-footer>
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy() || !valid()" (click)="save()">Salvar</button>
       </ng-container>
     </app-drawer>
   `
@@ -122,11 +72,6 @@ export class BillDrawer implements OnInit {
   protected readonly amount = signal('');
   protected readonly notes = signal('');
   protected readonly dueDay = signal<number | null>(null);
-  protected readonly monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  protected readonly dueDate = computed(() => {
-    const day = this.dueDay();
-    return day === null ? null : new Date(this.monthStart.getFullYear(), this.monthStart.getMonth(), day);
-  });
   protected readonly includeInMonth = signal(false);
   protected readonly active = signal(true);
   protected readonly busy = signal(false);

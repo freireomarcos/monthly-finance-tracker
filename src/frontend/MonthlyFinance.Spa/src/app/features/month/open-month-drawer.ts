@@ -1,4 +1,3 @@
-import { MatButtonModule } from '@angular/material/button';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
@@ -7,11 +6,12 @@ import { MonthsApi } from '../../core/months.api';
 import { Alert } from '../../shared/alert';
 import { Drawer } from '../../shared/drawer';
 import { ToastService } from '../../shared/toast';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-open-month-drawer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, Alert, Drawer],
+  imports: [ButtonModule, Alert, Drawer],
   template: `
     <app-drawer [heading]="'Virar para ' + target()" [narrow]="true" (closed)="closed.emit()">
       @if (error(); as message) {
@@ -25,8 +25,8 @@ import { ToastService } from '../../shared/toast';
         Não copia: pagamentos, observações e contas inativas.
       </app-alert>
       <ng-container drawer-footer>
-        <button matButton="outlined" type="button" (click)="closed.emit()">Cancelar</button>
-        <button matButton="filled" type="button" [disabled]="busy()" (click)="confirm()">Criar mês</button>
+        <button pButton variant="outlined" severity="secondary" type="button" (click)="closed.emit()">Cancelar</button>
+        <button pButton type="button" [disabled]="busy()" (click)="confirm()">Criar mês</button>
       </ng-container>
     </app-drawer>
   `

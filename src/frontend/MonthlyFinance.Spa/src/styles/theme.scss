@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light;
+
+  --page-pad-x: 28px;
+  --page-pad-y: 20px;
+  --rail-bg: light-dark(#0d121c, #080c13);
+
+  --app-primary: light-dark(#2b416b, #4f6fa8);
+  --app-on-primary: #ffffff;
+  --app-primary-container: light-dark(#d8e2ff, #243b64);
+  --app-on-primary-container: light-dark(#183059, #d8e2ff);
+  --app-background: light-dark(#f4f6f9, #0c1118);
+  --app-surface: light-dark(#ffffff, #131a24);
+  --app-surface-container: light-dark(#f6f8fb, #192231);
+  --app-surface-container-low: light-dark(#f6f8fb, #192231);
+  --app-surface-container-high: light-dark(#eef1f6, #202b3b);
+  --app-surface-container-highest: light-dark(#e6eaf1, #28354a);
+  --app-on-surface: light-dark(#111827, #e8ecf3);
+  --app-on-surface-variant: light-dark(#4b5563, #aeb7c6);
+  --app-outline-variant: light-dark(#e2e6ec, #273244);
+  --app-secondary-container: light-dark(#e3e8f1, #26324a);
+  --app-on-secondary-container: light-dark(#2b416b, #c9d6f2);
+  --app-tertiary: light-dark(#3e5e96, #8cace9);
+  --app-tertiary-container: light-dark(#d7e2ff, #23467d);
+  --app-on-tertiary-container: light-dark(#001b3f, #d7e2ff);
+  --app-error: light-dark(#dc2626, #f87171);
+  --app-error-container: light-dark(#fde2e2, #4a1d1d);
+  --app-on-error-container: light-dark(#7f1d1d, #fecaca);
+  --app-scrim: rgba(0, 0, 0, 0.4);
+  --app-level3: 0 4px 12px rgba(0, 0, 0, 0.18);
+
+  --app-body-medium: 400 0.8125rem/1.125rem Inter, system-ui, sans-serif;
+  --app-title-medium: 500 0.9375rem/1.375rem Inter, system-ui, sans-serif;
+  --app-title-large: 500 1.125rem/1.5rem Inter, system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html {
+  font-size: 14px;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  background: var(--app-background);
+  color: var(--app-on-surface);
+}
+
+.muted {
+  color: var(--app-on-surface-variant);
+}
+
+.btn-danger {
+  --p-button-text-primary-color: var(--app-error);
+  --p-button-text-primary-hover-background: color-mix(in srgb, var(--app-error) 10%, transparent);
+  --p-button-text-primary-active-background: color-mix(in srgb, var(--app-error) 16%, transparent);
+}
+
+.btn-sm {
+  font-size: 0.8125rem;
+}
+
+button[appIconBtn] {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  flex: none;
+}
+
+.p-datatable {
+  --p-datatable-header-cell-padding: 0.9rem 1.25rem;
+  --p-datatable-body-cell-padding: 1rem 1.25rem;
+  --p-datatable-header-cell-background: var(--app-surface-container);
+  --p-datatable-header-cell-color: var(--app-on-surface-variant);
+  --p-datatable-row-hover-background: var(--app-surface-container-low);
+  --p-datatable-row-hover-color: var(--app-on-surface);
+}
+
+.p-datatable .p-datatable-thead > tr > th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  vertical-align: middle;
+  font-size: 0.9rem;
+}
+
+.p-datatable .num {
+  text-align: right;
+}
+
+.p-datatable th.num .p-datatable-column-header-content {
+  justify-content: flex-end;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+p-card {
+  display: block;
+}
+
+.card-flush .p-card-body {
+  padding: 0;
+}
+
+.card-flush .p-card-content {
+  padding: 0;
+}
+
+.switch-line,
+.check-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  cursor: pointer;
+}
