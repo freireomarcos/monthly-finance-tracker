@@ -30,14 +30,26 @@ function resolve(name: string, fallback: string): string {
   return value || fallback;
 }
 
-const CATEGORY_COLORS = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC', '#86BCB6'];
-const CATEGORY_COLORS_DARK = ['#7FA3C8', '#F8B070', '#EE8A8C', '#9BCFCB', '#7CBF74', '#F2D675', '#C79FBE', '#FFBDC3', '#BC9C88', '#CFC8C5', '#A9D2CE'];
+/** Cor de cada categoria (paleta Tableau, a mesma do PDF). Categorias novas recebem uma cor da reserva, sempre a mesma pelo Id. */
+const CATEGORY_COLORS: Record<number, string> = {
+  1: '#9C755F',
+  2: '#EDC948',
+  3: '#B07AA1',
+  4: '#4E79A7',
+  5: '#59A14F',
+  6: '#FF9DA7',
+  7: '#79706E',
+  8: '#A0CBE8',
+  9: '#F28E2B',
+  10: '#BAB0AC',
+  11: '#E15759',
+  12: '#76B7B2',
+  13: '#8CD17D'
+};
+const CATEGORY_FALLBACK = ['#86BCB6', '#D37295', '#FABFD2', '#B6992D', '#D4A6C8', '#499894'];
 
-/** Cor fixa por categoria (mesma regra do PDF): a mesma categoria tem sempre a mesma cor. */
 export function categoryColor(categoryId: number): string {
-  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const palette = dark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS;
-  return palette[(((categoryId - 1) % palette.length) + palette.length) % palette.length];
+  return CATEGORY_COLORS[categoryId] ?? CATEGORY_FALLBACK[Math.abs(categoryId) % CATEGORY_FALLBACK.length];
 }
 
 export function chartColors(): ChartColors {

@@ -1,4 +1,4 @@
-import { BillStatus } from './models';
+import { BillStatus, MonthBill } from './models';
 import { TagColor } from '../shared/tag';
 
 export function balanceOf(planned: number, paid: number): number {
@@ -49,4 +49,16 @@ export function statusColor(status: BillStatus): TagColor {
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+export type ColumnKey = 'pending' | 'partial' | 'paid';
+
+export const BOARD_COLUMNS: { key: ColumnKey; title: string; hint: string; amountLabel: string }[] = [
+  { key: 'pending', title: 'A pagar', hint: 'Solte para desfazer os pagamentos', amountLabel: 'falta' },
+  { key: 'partial', title: 'Parcial', hint: 'Solte para pagar uma parte', amountLabel: 'falta' },
+  { key: 'paid', title: 'Pagas', hint: 'Solte para marcar como paga', amountLabel: 'pago' }
+];
+
+export function columnOf(bill: Pick<MonthBill, 'status'>): ColumnKey {
+  return bill.status === 'Pending' ? 'pending' : bill.status === 'Partial' ? 'partial' : 'paid';
 }

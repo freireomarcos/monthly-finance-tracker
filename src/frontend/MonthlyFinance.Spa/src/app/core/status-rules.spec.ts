@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { balanceOf, statusLabel, statusOf, surplusOf } from './status-rules';
+import { BOARD_COLUMNS, balanceOf, columnOf, statusLabel, statusOf, surplusOf } from './status-rules';
 
 describe('status-rules', () => {
   it('derives the status from planned and paid', () => {
@@ -22,5 +22,13 @@ describe('status-rules', () => {
 
   it('labels every status in portuguese', () => {
     expect(statusLabel('PaidWithInterest')).toBe('Pago com juros');
+  });
+
+  it('places each bill in the board column of its status', () => {
+    expect(columnOf({ status: 'Pending' })).toBe('pending');
+    expect(columnOf({ status: 'Partial' })).toBe('partial');
+    expect(columnOf({ status: 'Paid' })).toBe('paid');
+    expect(columnOf({ status: 'PaidWithInterest' })).toBe('paid');
+    expect(BOARD_COLUMNS.map((column) => column.key)).toEqual(['pending', 'partial', 'paid']);
   });
 });

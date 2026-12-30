@@ -31,12 +31,39 @@ internal static class PdfDraw
         new(0x86, 0xBC, 0xB6)
     };
 
-    public static readonly Color OthersColor = new(0x9C, 0xA3, 0xAF);
+    public static readonly Color OthersColor = new(0xCF, 0xCF, 0xCF);
 
-    /// <summary>Cor fixa por categoria (mesma paleta e mesma regra da tela de graficos).</summary>
+    private static readonly Dictionary<int, Color> CategoryById = new()
+    {
+        [1] = new(0x9C, 0x75, 0x5F),
+        [2] = new(0xED, 0xC9, 0x48),
+        [3] = new(0xB0, 0x7A, 0xA1),
+        [4] = new(0x4E, 0x79, 0xA7),
+        [5] = new(0x59, 0xA1, 0x4F),
+        [6] = new(0xFF, 0x9D, 0xA7),
+        [7] = new(0x79, 0x70, 0x6E),
+        [8] = new(0xA0, 0xCB, 0xE8),
+        [9] = new(0xF2, 0x8E, 0x2B),
+        [10] = new(0xBA, 0xB0, 0xAC),
+        [11] = new(0xE1, 0x57, 0x59),
+        [12] = new(0x76, 0xB7, 0xB2),
+        [13] = new(0x8C, 0xD1, 0x7D)
+    };
+
+    private static readonly Color[] CategoryFallback =
+    {
+        new(0x86, 0xBC, 0xB6),
+        new(0xD3, 0x72, 0x95),
+        new(0xFA, 0xBF, 0xD2),
+        new(0xB6, 0x99, 0x2D),
+        new(0xD4, 0xA6, 0xC8),
+        new(0x49, 0x98, 0x94)
+    };
+
+    /// <summary>Cor fixa por categoria (paleta Tableau, a mesma da tela de graficos). Categorias novas usam a reserva, sempre a mesma pelo Id.</summary>
     public static Color CategoryColor(int categoryId)
     {
-        return CategoryColors[((categoryId - 1) % CategoryColors.Length + CategoryColors.Length) % CategoryColors.Length];
+        return CategoryById.TryGetValue(categoryId, out var color) ? color : CategoryFallback[Math.Abs(categoryId) % CategoryFallback.Length];
     }
 
     public static Color SeriesColor(int index)

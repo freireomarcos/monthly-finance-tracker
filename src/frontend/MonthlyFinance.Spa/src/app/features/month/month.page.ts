@@ -14,7 +14,7 @@ import { formatPercent, variationPercent } from '../../core/comparison-rules';
 import { DueInfo, dueInfo } from '../../core/due-rules';
 import { MonthsApi } from '../../core/months.api';
 import { Catalog, Income, MonthBill, MonthDetail, MonthSummary, UserBill } from '../../core/models';
-import { statusColor, statusLabel } from '../../core/status-rules';
+import { BOARD_COLUMNS, ColumnKey, columnOf, statusColor, statusLabel } from '../../core/status-rules';
 import { UserBillsApi } from '../../core/user-bills.api';
 import { Alert } from '../../shared/alert';
 import { ConfirmModal } from '../../shared/confirm-modal';
@@ -32,7 +32,6 @@ import { IncomeDrawer } from './income-drawer';
 import { IncomesDrawer } from './incomes-drawer';
 import { OpenMonthDrawer } from './open-month-drawer';
 
-type ColumnKey = 'pending' | 'partial' | 'paid';
 
 interface BoardCard {
   bill: MonthBill;
@@ -53,16 +52,6 @@ interface BoardColumn {
 }
 
 const ALL_CATEGORIES = -1;
-
-const COLUMNS: { key: ColumnKey; title: string; hint: string; amountLabel: string }[] = [
-  { key: 'pending', title: 'A pagar', hint: 'Solte para desfazer os pagamentos', amountLabel: 'falta' },
-  { key: 'partial', title: 'Parcial', hint: 'Solte para pagar uma parte', amountLabel: 'falta' },
-  { key: 'paid', title: 'Pagas', hint: 'Solte para marcar como paga', amountLabel: 'pago' }
-];
-
-function columnOf(bill: MonthBill): ColumnKey {
-  return bill.status === 'Pending' ? 'pending' : bill.status === 'Partial' ? 'partial' : 'paid';
-}
 
 @Component({
   selector: 'app-month-page',
@@ -664,7 +653,7 @@ export class MonthPage implements OnInit {
       .filter((bill) => (category === null || bill.billCategoryId === category) && (term.length === 0 || `${bill.name} ${bill.billCategoryName}`.toLowerCase().includes(term)))
       .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.name.localeCompare(b.name, 'pt-BR'));
 
-    return COLUMNS.map((column) => {
+    return BOARD_COLUMNS.map((column) => {
       const cards = bills.filter((bill) => columnOf(bill) === column.key).map((bill) => this.toCard(bill, column.key, day));
       const amount = cards.reduce((total, card) => total + (column.key === 'paid' ? card.bill.paidAmount : card.bill.balance), 0);
       return { ...column, amount, cards };

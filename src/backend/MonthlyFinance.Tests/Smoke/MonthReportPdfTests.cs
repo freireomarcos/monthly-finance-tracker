@@ -21,7 +21,7 @@ public class MonthReportPdfTests
         GlobalFontSettings.FontResolver = new InterFontResolver();
     }
 
-    private static readonly List<string> CategoryIds = new() { "Moradia", "Cartão de crédito", "Contas de consumo", "Alimentação", "Investimentos" };
+    private static readonly Dictionary<string, int> CategoryIds = new() { ["Moradia"] = 1, ["Contas de consumo"] = 2, ["Cartão de crédito"] = 3, ["Alimentação"] = 6, ["Investimentos"] = 13 };
 
     private static Guid IdOf(string name)
     {
@@ -35,7 +35,7 @@ public class MonthReportPdfTests
             Guid.NewGuid(),
             IdOf(name),
             name,
-            CategoryIds.IndexOf(category) + 1,
+            CategoryIds[category],
             category,
             planned,
             null,
