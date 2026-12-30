@@ -2,7 +2,7 @@
 
 namespace MonthlyFinance.Features.Reports;
 
-public sealed record MonthReportModel(MonthDetailDto Month, MonthDetailDto? Previous, InvestmentSummaryDto? Investments, DateTimeOffset GeneratedAt);
+public sealed record MonthReportModel(MonthDetailDto Month, MonthDetailDto? Previous, InvestmentSummaryDto? Investments, DateTimeOffset GeneratedAt, IReadOnlyList<MonthSummaryDto>? Timeline = null, IReadOnlyList<MonthDetailDto>? History = null);
 
 public sealed record MonthReportFile(byte[] Content, string FileName);
 

@@ -11,8 +11,10 @@ public static class InvestmentRules
     public const string NoInstitution = "Sem instituição";
     public const int AverageMonths = 12;
 
-    public static InvestmentSummaryDto Summarize(IReadOnlyList<InvestmentLine> lines, IReadOnlyList<MonthContribution> months, DateOnly? latest, decimal latestIncome)
+    public static InvestmentSummaryDto Summarize(IReadOnlyList<InvestmentLine> lines, IReadOnlyList<MonthContribution> months, DateOnly? latest, decimal latestIncome, IReadOnlyList<OpeningDto>? openings = null)
     {
+        var openingList = openings ?? Array.Empty<OpeningDto>();
+        var opening = openingList.Sum(o => o.Amount);
         var contributed = lines.Sum(l => l.Contributed);
         var withdrawn = lines.Sum(l => l.Withdrawn);
         var thisMonth = 0m;
@@ -31,19 +33,23 @@ public static class InvestmentRules
         }
 
         var investments = lines
+            .Where(l => l.Contributed != 0m || l.Withdrawn != 0m)
             .Select(l => new InvestmentLineDto(l.UserBillId, l.Name, l.Institution, l.RateText, l.IsActive, l.Contributed, l.Withdrawn, l.Contributed - l.Withdrawn, l.LastContribution))
             .OrderByDescending(l => l.IsActive)
             .ThenByDescending(l => l.Total)
             .ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        var byInstitution = investments
-            .GroupBy(l => string.IsNullOrWhiteSpace(l.Institution) ? NoInstitution : l.Institution!.Trim(), StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => new InstitutionTotalDto(g.Key, g.Sum(l => l.Total)))
+        var holdings = investments
+            .Select(l => (l.Institution, l.Total))
+            .Concat(openingList.Select(o => (o.Institution, o.Amount)));
+        var byInstitution = holdings
+            .GroupBy(h => string.IsNullOrWhiteSpace(h.Institution) ? NoInstitution : h.Institution!.Trim(), StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => new InstitutionTotalDto(g.Key, g.Sum(h => h.Item2)))
             .Where(i => i.Total > 0m)
             .OrderByDescending(i => i.Total)
             .ToList();
 
-        return new InvestmentSummaryDto(latest, contributed - withdrawn, contributed, withdrawn, thisMonth, thisYear, average, share, investments, byInstitution);
+        return new InvestmentSummaryDto(latest, opening + contributed - withdrawn, contributed, withdrawn, thisMonth, thisYear, average, share, investments, byInstitution, opening, openingList);
     }
 }

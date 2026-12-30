@@ -6,8 +6,7 @@ internal static class ReportsRegistration
 {
     public static IServiceCollection AddReportsFeature(this IServiceCollection services)
     {
-        services.AddScoped<GetCategoryReportHandler>();
-        services.AddScoped<GetMonthReportHandler>();
+        services.AddScoped<ReportsHandler>();
 
         return services;
     }

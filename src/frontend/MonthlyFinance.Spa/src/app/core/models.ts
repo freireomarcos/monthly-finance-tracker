@@ -206,4 +206,25 @@ export interface InvestmentSummary {
   incomeSharePercent: number | null;
   investments: InvestmentLine[];
   byInstitution: InstitutionTotal[];
+  opening: number;
+  openings: InvestmentOpening[];
+}
+
+export interface InvestmentOpening {
+  id: string;
+  name: string;
+  institution: string | null;
+  rateText: string | null;
+  amount: number;
+  date: string;
+  notes: string | null;
+}
+
+export interface OpeningRequest {
+  name: string;
+  institution: string | null;
+  rateText: string | null;
+  amount: number;
+  date: string;
+  notes: string | null;
 }

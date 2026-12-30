@@ -23,4 +23,10 @@ public sealed record InvestmentSummaryDto(
     decimal MonthlyAverage,
     decimal? IncomeSharePercent,
     IReadOnlyList<InvestmentLineDto> Investments,
-    IReadOnlyList<InstitutionTotalDto> ByInstitution);
+    IReadOnlyList<InstitutionTotalDto> ByInstitution,
+    decimal Opening = 0m,
+    IReadOnlyList<OpeningDto>? Openings = null);
+
+public sealed record OpeningDto(Guid Id, string Name, string? Institution, string? RateText, decimal Amount, DateOnly Date, string? Notes);
+
+public sealed record AddOpeningRequest(string Name, string? Institution, string? RateText, decimal Amount, DateOnly Date, string? Notes);

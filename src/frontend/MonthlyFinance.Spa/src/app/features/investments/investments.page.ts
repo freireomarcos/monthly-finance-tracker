@@ -9,15 +9,19 @@ import { ProgressBar } from 'primeng/progressbar';
 import { TableModule } from 'primeng/table';
 import { apiErrorMessage } from '../../core/api-error';
 import { competenceLabel, formatDay } from '../../core/competence-rules';
-import { InvestmentSummary, MonthBill } from '../../core/models';
+import { InvestmentOpening, InvestmentSummary, MonthBill } from '../../core/models';
 import { InvestmentsApi } from '../../core/investments.api';
 import { MonthsApi } from '../../core/months.api';
 import { Alert } from '../../shared/alert';
 import { Chart } from '../../shared/chart';
+import { ConfirmModal } from '../../shared/confirm-modal';
 import { EmptyState } from '../../shared/empty-state';
 import { Icon } from '../../shared/icon';
 import { PageBar } from '../../shared/page-bar';
+import { SectionCard } from '../../shared/section-card';
+import { ToastService } from '../../shared/toast';
 import { Tag } from '../../shared/tag';
+import { OpeningDrawer } from './opening-drawer';
 import { WithdrawalDrawer } from './withdrawal-drawer';
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -25,7 +29,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 @Component({
   selector: 'app-investments-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, RouterLink, ButtonModule, Card, ProgressBar, TableModule, Alert, Chart, EmptyState, Icon, PageBar, Tag, WithdrawalDrawer],
+  imports: [CurrencyPipe, RouterLink, ButtonModule, Card, ProgressBar, TableModule, Alert, Chart, ConfirmModal, EmptyState, Icon, PageBar, SectionCard, Tag, OpeningDrawer, WithdrawalDrawer],
   styles: `
     .summary {
       display: grid;
@@ -63,10 +67,33 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
       align-items: start;
     }
 
-    .box-title {
-      margin: 0 0 4px;
-      font-size: 15px;
-      font-weight: 600;
+    .stack {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .openings {
+      display: grid;
+      gap: 2px;
+    }
+
+    .opening {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--app-surface-container-high);
+    }
+
+    .opening:last-child {
+      border-bottom: 0;
+    }
+
+    .opening .sub {
+      font-size: 12px;
+      color: var(--app-on-surface-variant);
     }
 
     .box-about {
@@ -115,6 +142,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
   `,
   template: `
     <app-page-bar heading="Investimentos" subtitle="Quanto você já investiu e onde">
+      <button pButton variant="outlined" type="button" (click)="openingOpen.set(true)"><app-icon name="plus" />Saldo inicial</button>
       <button pButton variant="outlined" type="button" [disabled]="!canWithdraw()" (click)="withdrawalOpen.set(true)"><app-icon name="undo" />Registrar resgate</button>
     </app-page-bar>
 
@@ -125,9 +153,9 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
     @if (loading()) {
       <p-progress-bar mode="indeterminate" [style]="{ height: '4px' }" aria-label="Carregando" />
     } @else if (summary(); as data) {
-      @if (data.investments.length === 0) {
+      @if (data.investments.length === 0 && data.openings.length === 0) {
         <app-empty-state>
-          Nenhuma conta de investimento ainda. Crie uma conta recorrente na categoria Investimentos para começar a registrar aportes.
+          Nenhum investimento lançado ainda. Pague uma conta da categoria Investimentos para registrar um aporte, ou use "Saldo inicial" para lançar o que você já tinha investido.
           <a empty-action pButton routerLink="/bills">Ir para Contas recorrentes</a>
         </app-empty-state>
       } @else {
@@ -135,7 +163,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
           <p-card class="stat">
             <div class="label">Total investido</div>
             <div class="value">{{ data.total | currency: 'BRL' }}</div>
-            <div class="hint">Aportado {{ data.contributed | currency: 'BRL' }} · Resgatado {{ data.withdrawn | currency: 'BRL' }}</div>
+            <div class="hint">@if (data.opening > 0) {Inicial {{ data.opening | currency: 'BRL' }} · }Aportado {{ data.contributed | currency: 'BRL' }} · Resgatado {{ data.withdrawn | currency: 'BRL' }}</div>
           </p-card>
           <p-card class="stat">
             <div class="label">Aportado em {{ monthLabel() }}</div>
@@ -155,46 +183,75 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
         </section>
 
         <div class="layout">
-          <p-card class="card-flush">
-            <p-table [value]="data.investments" [rowHover]="true">
-              <ng-template #header>
-                <tr>
-                  <th pSortableColumn="name">Aplicação <p-sorticon field="name" /></th>
-                  <th pSortableColumn="institution">Instituição <p-sorticon field="institution" /></th>
-                  <th>Taxa</th>
-                  <th pSortableColumn="contributed" class="num">Aportado <p-sorticon field="contributed" /></th>
-                  <th pSortableColumn="withdrawn" class="num">Resgatado <p-sorticon field="withdrawn" /></th>
-                  <th pSortableColumn="total" class="num">Total investido <p-sorticon field="total" /></th>
-                  <th>Último aporte</th>
-                  <th>Situação</th>
-                </tr>
-              </ng-template>
-              <ng-template #body let-line>
-                <tr [class.inactive]="!line.isActive">
-                  <td class="name">{{ line.name }}</td>
-                  <td class="muted">{{ line.institution ?? '-' }}</td>
-                  <td class="muted">{{ line.rateText ?? '-' }}</td>
-                  <td class="num">{{ line.contributed | currency: 'BRL' }}</td>
-                  <td class="num">{{ line.withdrawn | currency: 'BRL' }}</td>
-                  <td class="num total">{{ line.total | currency: 'BRL' }}</td>
-                  <td class="muted">{{ line.lastContribution ? day(line.lastContribution) : '-' }}</td>
-                  <td><app-tag [color]="line.isActive ? 'teal' : 'slate'" [text]="line.isActive ? 'Ativa' : 'Inativa'" /></td>
-                </tr>
-              </ng-template>
-            </p-table>
-          </p-card>
+          <div class="stack">
+            @if (data.investments.length > 0) {
+            <app-section-card heading="Aplicações" [count]="data.investments.length">
+              <p-table [value]="data.investments" [rowHover]="true">
+                <ng-template #header>
+                  <tr>
+                    <th pSortableColumn="name">Aplicação <p-sorticon field="name" /></th>
+                    <th pSortableColumn="institution">Instituição <p-sorticon field="institution" /></th>
+                    <th>Taxa</th>
+                    <th pSortableColumn="contributed" class="num">Aportado <p-sorticon field="contributed" /></th>
+                    <th pSortableColumn="withdrawn" class="num">Resgatado <p-sorticon field="withdrawn" /></th>
+                    <th pSortableColumn="total" class="num">Total investido <p-sorticon field="total" /></th>
+                    <th>Último aporte</th>
+                    <th>Situação</th>
+                  </tr>
+                </ng-template>
+                <ng-template #body let-line>
+                  <tr [class.inactive]="!line.isActive">
+                    <td class="name">{{ line.name }}</td>
+                    <td class="muted">{{ line.institution ?? '-' }}</td>
+                    <td class="muted">{{ line.rateText ?? '-' }}</td>
+                    <td class="num">{{ line.contributed | currency: 'BRL' }}</td>
+                    <td class="num">{{ line.withdrawn | currency: 'BRL' }}</td>
+                    <td class="num total">{{ line.total | currency: 'BRL' }}</td>
+                    <td class="muted">{{ line.lastContribution ? day(line.lastContribution) : '-' }}</td>
+                    <td><app-tag [color]="line.isActive ? 'teal' : 'slate'" [text]="line.isActive ? 'Ativa' : 'Inativa'" /></td>
+                  </tr>
+                </ng-template>
+              </p-table>
+            </app-section-card>
+            }
 
-          <p-card>
-            <h2 class="box-title">Por instituição</h2>
+            @if (data.openings.length > 0) {
+              <app-section-card heading="Saldos iniciais" [count]="data.openings.length">
+                <p class="box-about">Valores já investidos antes do app. Contam no total, mas não no previsto nem no saldo de nenhum mês.</p>
+                <div class="openings">
+                  @for (item of data.openings; track item.id) {
+                    <div class="opening">
+                      <div>
+                        <div class="name">{{ item.name }}</div>
+                        <div class="sub">{{ item.institution ?? 'Sem instituição' }}@if (item.rateText) { · {{ item.rateText }}} · {{ day(item.date) }}@if (item.notes) { · {{ item.notes }}}</div>
+                      </div>
+                      <span class="num total">{{ item.amount | currency: 'BRL' }}</span>
+                      <button pButton variant="text" severity="secondary" type="button" size="small" [attr.aria-label]="'Remover saldo inicial de ' + item.name" (click)="openingRemoving.set(item)"><app-icon name="trash" /></button>
+                    </div>
+                  }
+                </div>
+              </app-section-card>
+            }
+          </div>
+
+          <app-section-card heading="Por instituição">
             <p class="box-about">Onde está o dinheiro investido.</p>
             @if (data.byInstitution.length === 0) {
               <p class="muted">Nenhum valor investido ainda.</p>
             } @else {
               <app-chart [option]="institutionOption()" [height]="280" />
             }
-          </p-card>
+          </app-section-card>
         </div>
       }
+    }
+
+    @if (openingOpen() && summary(); as data) {
+      <app-opening-drawer (saved)="openingSaved()" (closed)="openingOpen.set(false)" />
+    }
+
+    @if (openingRemoving(); as removing) {
+      <app-confirm-modal heading="Remover saldo inicial" [message]="'O saldo inicial de ' + removing.name + ' (' + brlText(removing.amount) + ') sai do total investido, dos gráficos e do PDF.'" confirmText="Remover" (cancelled)="openingRemoving.set(null)" (confirmed)="removeOpening(removing)" />
     }
 
     @if (withdrawalOpen() && summary(); as data) {
@@ -205,12 +262,15 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 export class InvestmentsPage implements OnInit {
   private readonly api = inject(InvestmentsApi);
   private readonly months = inject(MonthsApi);
+  private readonly toast = inject(ToastService);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly summary = signal<InvestmentSummary | null>(null);
   protected readonly monthBills = signal<MonthBill[]>([]);
   protected readonly withdrawalOpen = signal(false);
+  protected readonly openingOpen = signal(false);
+  protected readonly openingRemoving = signal<InvestmentOpening | null>(null);
 
   protected readonly monthLabel = computed(() => (this.summary()?.competence ? competenceLabel(this.summary()!.competence!) : 'mês atual'));
   protected readonly yearLabel = computed(() => this.summary()?.competence?.slice(0, 4) ?? 'ano');
@@ -246,6 +306,26 @@ export class InvestmentsPage implements OnInit {
 
   protected day(date: string): string {
     return formatDay(date);
+  }
+
+  protected brlText(value: number): string {
+    return brl.format(value);
+  }
+
+  protected async openingSaved(): Promise<void> {
+    this.openingOpen.set(false);
+    await this.load();
+  }
+
+  protected async removeOpening(item: InvestmentOpening): Promise<void> {
+    this.openingRemoving.set(null);
+    try {
+      await firstValueFrom(this.api.removeOpening(item.id));
+      this.toast.show('Saldo inicial removido.');
+      await this.load();
+    } catch (failure) {
+      this.error.set(apiErrorMessage(failure, 'Não foi possível remover o saldo inicial.'));
+    }
   }
 
   protected async withdrawalSaved(): Promise<void> {

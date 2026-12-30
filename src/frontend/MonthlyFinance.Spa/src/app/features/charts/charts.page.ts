@@ -8,13 +8,13 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import type { EChartsCoreOption } from 'echarts/core';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../../core/api-error';
-import { HIGH_LIMIT, WARN_LIMIT, average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, runningTotals, share, variation } from '../../core/charts-rules';
+import { HIGH_LIMIT, WARN_LIMIT, average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, openingDeltas, runningTotals, share, variation } from '../../core/charts-rules';
 import { competenceLabel } from '../../core/competence-rules';
 import { CategoryReportLine, InvestmentSummary, MonthSummary } from '../../core/models';
 import { InvestmentsApi } from '../../core/investments.api';
 import { MonthsApi } from '../../core/months.api';
 import { Alert } from '../../shared/alert';
-import { Chart, chartColors } from '../../shared/chart';
+import { Chart, categoryColor, chartColors } from '../../shared/chart';
 import { Icon } from '../../shared/icon';
 import { EmptyState } from '../../shared/empty-state';
 import { PageBar } from '../../shared/page-bar';
@@ -578,7 +578,7 @@ export class ChartsPage implements OnInit {
           itemStyle: { borderRadius: 4, borderColor: 'transparent', borderWidth: 2 },
           label: { show: true, formatter: (item: { name: string; percent: number }) => `${item.name}\n${percentText(item.percent)}`, fontSize: 12 },
           labelLine: { length: 10, length2: 8 },
-          data: lines.map((line) => ({ name: line.billCategoryName, value: line.planned }))
+          data: lines.map((line) => ({ name: line.billCategoryName, value: line.planned, itemStyle: { color: categoryColor(line.billCategoryId) } }))
         }
       ]
     };
@@ -595,7 +595,7 @@ export class ChartsPage implements OnInit {
       } },
       xAxis: { type: 'value', axisLabel: { formatter: (value: number) => `${value}%` } },
       yAxis: { type: 'category', data: lines.map((line) => line.billCategoryName) },
-      series: [{ type: 'bar', barMaxWidth: 18, label: { show: true, position: 'right', formatter: (item: { value: number }) => percentText(item.value), fontSize: 12 }, data: lines.map((line) => Number(share(line.planned, income).toFixed(1))) }]
+      series: [{ type: 'bar', barMaxWidth: 18, label: { show: true, position: 'right', formatter: (item: { value: number }) => percentText(item.value), fontSize: 12 }, data: lines.map((line) => ({ value: Number(share(line.planned, income).toFixed(1)), itemStyle: { color: categoryColor(line.billCategoryId) } })) }]
     };
   });
 
@@ -763,7 +763,8 @@ export class ChartsPage implements OnInit {
 
   protected readonly investedOption = computed<EChartsCoreOption>(() => {
     const ordered = [...this.months()].sort((a, b) => a.competence.localeCompare(b.competence));
-    const accumulated = runningTotals(ordered.map((month) => month.totals.invested - month.totals.withdrawn));
+    const openings = openingDeltas(ordered.map((month) => month.competence), this.investments()?.openings ?? []);
+    const accumulated = runningTotals(ordered.map((month, index) => month.totals.invested - month.totals.withdrawn + openings[index]));
     const visible = ordered.slice(-MAX_MONTHS);
     const values = accumulated.slice(-MAX_MONTHS);
     const colors = chartColors();
@@ -868,6 +869,7 @@ export class ChartsPage implements OnInit {
         type: 'bar',
         stack: 'total',
         barMaxWidth: 36,
+        itemStyle: { color: categoryColor(history.flatMap((month) => month.lines).find((line) => line.billCategoryName === name)?.billCategoryId ?? 0) },
         data: history.map((month) => month.lines.find((line) => line.billCategoryName === name)?.planned ?? 0)
       }))
     };

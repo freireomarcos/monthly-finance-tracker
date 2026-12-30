@@ -40,10 +40,15 @@ const SEARCH_THRESHOLD = 7;
       min-height: 1.5em;
     }
 
-    app-select .select-meta {
-      margin-left: 6px;
+    .select-meta {
+      margin-left: 8px;
       font-size: 12px;
       color: var(--app-on-surface-variant);
+    }
+
+    .select-meta::before {
+      content: '·';
+      margin-right: 6px;
     }
 
     app-select .select-hint {

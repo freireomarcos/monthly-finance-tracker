@@ -59,6 +59,18 @@ export function investmentRate(investmentPlanned: number, incomePlanned: number)
   return incomePlanned > 0 ? (investmentPlanned / incomePlanned) * 100 : null;
 }
 
+export function openingDeltas(competences: string[], openings: { date: string; amount: number }[]): number[] {
+  return competences.map((competence, index) => {
+    const month = competence.slice(0, 7);
+    return openings
+      .filter((item) => {
+        const itemMonth = item.date.slice(0, 7);
+        return itemMonth === month || (index === 0 && itemMonth < month);
+      })
+      .reduce((sum, item) => sum + item.amount, 0);
+  });
+}
+
 export function runningTotals(deltas: number[]): number[] {
   let total = 0;
   return deltas.map((delta) => (total += delta));

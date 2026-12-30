@@ -1,4 +1,5 @@
-﻿using MonthlyFinance.Contracts.Rules;
+using MonthlyFinance.Contracts.Dtos;
+using MonthlyFinance.Contracts.Rules;
 
 namespace MonthlyFinance.Tests.Rules;
 
@@ -72,5 +73,38 @@ public class InvestmentRulesTests
         var summary = InvestmentRules.Summarize(lines, Array.Empty<MonthContribution>(), null, 0m);
 
         Assert.Equal(new[] { "Grande", "Pequena", "Antiga" }, summary.Investments.Select(i => i.Name).ToArray());
+    }
+
+    [Fact]
+    public void Summarize_opening_adds_to_total_and_institution_but_not_to_contributions_or_average()
+    {
+        var months = new[] { new MonthContribution(Jan, 500m) };
+        var lines = new[] { new InvestmentLine(Guid.NewGuid(), "Reserva", "Pic Pay", null, true, 500m, 100m, null) };
+        var openings = new[] { new OpeningDto(Guid.NewGuid(), "Poupança", "Pic Pay", null, 30000m, Jan, null) };
+
+        var summary = InvestmentRules.Summarize(lines, months, Jan, 10000m, openings);
+
+        Assert.Equal(30400m, summary.Total);
+        Assert.Equal(30000m, summary.Opening);
+        Assert.Equal(500m, summary.Contributed);
+        Assert.Equal(500m, summary.ContributedThisMonth);
+        Assert.Equal(500m, summary.MonthlyAverage);
+        Assert.Equal(400m, summary.Investments[0].Total);
+        Assert.Equal(30400m, summary.ByInstitution[0].Total);
+    }
+
+    [Fact]
+    public void Summarize_hides_lines_without_any_movement()
+    {
+        var lines = new[]
+        {
+            new InvestmentLine(Guid.NewGuid(), "Poupanca", null, null, true, 0m, 0m, null),
+            new InvestmentLine(Guid.NewGuid(), "Reserva", null, null, true, 300m, 0m, null)
+        };
+
+        var summary = InvestmentRules.Summarize(lines, Array.Empty<MonthContribution>(), null, 0m);
+
+        Assert.Single(summary.Investments);
+        Assert.Equal("Reserva", summary.Investments[0].Name);
     }
 }

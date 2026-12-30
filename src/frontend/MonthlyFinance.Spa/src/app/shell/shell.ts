@@ -10,7 +10,7 @@ import { ThemeService } from '../core/theme.service';
 import { Icon } from '../shared/icon';
 import { LoadingOverlay } from '../shared/loading';
 
-export const SPA_VERSION = '1.0.0';
+export const SPA_VERSION = '1.1.0';
 
 @Component({
   selector: 'app-shell',

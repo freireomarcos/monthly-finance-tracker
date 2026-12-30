@@ -51,104 +51,33 @@ public sealed class FakeCatalogAdminRepository : ICatalogAdminRepository
     public List<OperationType> OperationTypes { get; } = new() { new OperationType { Id = 1, Name = "Pagamento direto", IsActive = true } };
     public List<BillTemplate> Templates { get; } = new() { new BillTemplate { Id = 1, Name = "Aluguel", BillCategoryId = 1, DefaultAmount = 0m, IsActive = true } };
 
-    public Task<BillCategory?> GetCategoryAsync(int id, CancellationToken ct)
+    private List<T> Items<T>()
     {
-        return Task.FromResult(Categories.FirstOrDefault(c => c.Id == id));
+        return (List<T>)(object)(typeof(T) == typeof(BillCategory) ? Categories
+            : typeof(T) == typeof(PaymentMethod) ? PaymentMethods
+            : typeof(T) == typeof(Card) ? Cards
+            : typeof(T) == typeof(OperationType) ? OperationTypes
+            : Templates);
     }
 
-    public Task<PaymentMethod?> GetPaymentMethodAsync(int id, CancellationToken ct)
+    public Task<T?> GetAsync<T>(int id, CancellationToken ct) where T : class, ICatalogItem
     {
-        return Task.FromResult(PaymentMethods.FirstOrDefault(m => m.Id == id));
+        return Task.FromResult(Items<T>().FirstOrDefault(i => i.Id == id));
     }
 
-    public Task<Card?> GetCardAsync(int id, CancellationToken ct)
+    public Task<bool> NameExistsAsync<T>(string name, int? exceptId, CancellationToken ct) where T : class, ICatalogItem
     {
-        return Task.FromResult(Cards.FirstOrDefault(c => c.Id == id));
+        return Task.FromResult(Items<T>().Any(i => i.Name == name && i.Id != exceptId));
     }
 
-    public Task<OperationType?> GetOperationTypeAsync(int id, CancellationToken ct)
+    public Task<int> NextIdAsync<T>(CancellationToken ct) where T : class, ICatalogItem
     {
-        return Task.FromResult(OperationTypes.FirstOrDefault(t => t.Id == id));
+        return Task.FromResult(Items<T>().Max(i => i.Id) + 1);
     }
 
-    public Task<bool> CardNameExistsAsync(string name, int? exceptId, CancellationToken ct)
+    public void Add<T>(T item) where T : class, ICatalogItem
     {
-        return Task.FromResult(Cards.Any(c => c.Name == name && c.Id != exceptId));
-    }
-
-    public Task<bool> OperationTypeNameExistsAsync(string name, int? exceptId, CancellationToken ct)
-    {
-        return Task.FromResult(OperationTypes.Any(t => t.Name == name && t.Id != exceptId));
-    }
-
-    public Task<int> NextCardIdAsync(CancellationToken ct)
-    {
-        return Task.FromResult(Cards.Max(c => c.Id) + 1);
-    }
-
-    public Task<int> NextOperationTypeIdAsync(CancellationToken ct)
-    {
-        return Task.FromResult(OperationTypes.Max(t => t.Id) + 1);
-    }
-
-    public void Add(Card card)
-    {
-        Cards.Add(card);
-    }
-
-    public void Add(OperationType operationType)
-    {
-        OperationTypes.Add(operationType);
-    }
-
-    public Task<BillTemplate?> GetTemplateAsync(int id, CancellationToken ct)
-    {
-        return Task.FromResult(Templates.FirstOrDefault(t => t.Id == id));
-    }
-
-    public Task<bool> CategoryNameExistsAsync(string name, int? exceptId, CancellationToken ct)
-    {
-        return Task.FromResult(Categories.Any(c => c.Name == name && c.Id != exceptId));
-    }
-
-    public Task<bool> PaymentMethodNameExistsAsync(string name, int? exceptId, CancellationToken ct)
-    {
-        return Task.FromResult(PaymentMethods.Any(m => m.Name == name && m.Id != exceptId));
-    }
-
-    public Task<bool> TemplateNameExistsAsync(string name, int? exceptId, CancellationToken ct)
-    {
-        return Task.FromResult(Templates.Any(t => t.Name == name && t.Id != exceptId));
-    }
-
-    public Task<int> NextCategoryIdAsync(CancellationToken ct)
-    {
-        return Task.FromResult(Categories.Max(c => c.Id) + 1);
-    }
-
-    public Task<int> NextPaymentMethodIdAsync(CancellationToken ct)
-    {
-        return Task.FromResult(PaymentMethods.Max(m => m.Id) + 1);
-    }
-
-    public Task<int> NextTemplateIdAsync(CancellationToken ct)
-    {
-        return Task.FromResult(Templates.Max(t => t.Id) + 1);
-    }
-
-    public void Add(BillCategory category)
-    {
-        Categories.Add(category);
-    }
-
-    public void Add(PaymentMethod method)
-    {
-        PaymentMethods.Add(method);
-    }
-
-    public void Add(BillTemplate template)
-    {
-        Templates.Add(template);
+        Items<T>().Add(item);
     }
 
     public Task SaveAsync(CancellationToken ct)

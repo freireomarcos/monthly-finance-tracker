@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using MonthlyFinance.Contracts.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,9 +9,7 @@ internal static class IncomesRegistration
     public static IServiceCollection AddIncomesFeature(this IServiceCollection services)
     {
         services.AddScoped<IIncomeRepository, IncomeRepository>();
-        services.AddScoped<CreateIncomeHandler>();
-        services.AddScoped<UpdateIncomeHandler>();
-        services.AddScoped<RemoveIncomeHandler>();
+        services.AddScoped<IncomesHandler>();
         services.AddScoped<IValidator<IncomeRequest>, IncomeRequestValidator>();
 
         return services;

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, paidPercent, runningTotals, share, variation } from './charts-rules';
+﻿import { describe, expect, it } from 'vitest';
+import { average, commitmentLevel, commitmentPercent, investmentRate, monthShort, nextCompetences, openingDeltas, paidPercent, runningTotals, share, variation } from './charts-rules';
 
 describe('charts-rules', () => {
   it('shortens the competence label', () => {
@@ -54,5 +54,15 @@ describe('charts-rules', () => {
   it('accumulates monthly deltas', () => {
     expect(runningTotals([100, 50, -30, 0])).toEqual([100, 150, 120, 120]);
     expect(runningTotals([])).toEqual([]);
+  });
+
+  it('openingDeltas places openings in their month and early ones in the first month', () => {
+    const months = ['2027-01-01', '2027-02-01', '2027-03-01'];
+    const openings = [
+      { date: '2026-06-10', amount: 1000 },
+      { date: '2027-02-15', amount: 250 }
+    ];
+    expect(openingDeltas(months, openings)).toEqual([1000, 250, 0]);
+    expect(openingDeltas(months, [])).toEqual([0, 0, 0]);
   });
 });

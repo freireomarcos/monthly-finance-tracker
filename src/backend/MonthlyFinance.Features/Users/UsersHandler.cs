@@ -4,16 +4,16 @@ using MonthlyFinance.Features.Common;
 
 namespace MonthlyFinance.Features.Users;
 
-public class GetCurrentUserHandler
+public class UsersHandler
 {
     private readonly IUserRepository _users;
 
-    public GetCurrentUserHandler(IUserRepository users)
+    public UsersHandler(IUserRepository users)
     {
         _users = users;
     }
 
-    public async Task<Result<AuthUserDto>> Handle(Guid userId, CancellationToken ct)
+    public async Task<Result<AuthUserDto>> GetCurrent(Guid userId, CancellationToken ct)
     {
         var user = await _users.GetByIdAsync(userId, ct);
         if (user is null || !user.Active)

@@ -16,7 +16,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229173136_AddOneOffBills";
+    public override string LastMigrationId => "20261230140259_MakeOpeningsStandalone";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -478,6 +478,45 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("MonthlyFinance.Features.Investments.InvestmentOpening", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<string>("Institution")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("RateText")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("InvestmentOpenings");
+            });
+
         modelBuilder.Entity("MonthlyFinance.Features.MonthlyBills.MonthlyBill", b =>
             {
                 b.Property<Guid>("Id")
@@ -723,6 +762,15 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("MonthlyFinance.Features.Incomes.Income", b =>
+            {
+                b.HasOne("MonthlyFinance.Features.Users.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("MonthlyFinance.Features.Investments.InvestmentOpening", b =>
             {
                 b.HasOne("MonthlyFinance.Features.Users.User", null)
                     .WithMany()

@@ -1,3 +1,4 @@
+﻿using MonthlyFinance.Features.Common;
 using MonthlyFinance.Features.UserBills;
 
 namespace MonthlyFinance.Features.MonthlyBills;
@@ -14,6 +15,11 @@ public class MonthlyBill
     public UserBill? UserBill { get; set; }
     public List<Payment> Payments { get; set; } = new();
     public List<Withdrawal> Withdrawals { get; set; } = new();
+
+    public static MonthlyBill Create(Guid userId, Guid userBillId, DateOnly competence, decimal planned)
+    {
+        return new MonthlyBill { Id = SequentialGuid.New(), UserId = userId, UserBillId = userBillId, Competence = competence, PlannedAmount = planned };
+    }
 
     public decimal PaidAmount()
     {

@@ -10,94 +10,80 @@ namespace MonthlyFinance.Api.Controllers;
 [Route("api/months")]
 public class MonthsController : ApiControllerBase
 {
-    [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<MonthSummaryDto>>> List([FromServices] ListMonthsHandler handler, CancellationToken ct)
+    private readonly MonthlyBillsHandler _bills;
+    private readonly IncomesHandler _incomes;
+    private readonly ReportsHandler _reports;
+
+    public MonthsController(MonthlyBillsHandler bills, IncomesHandler incomes, ReportsHandler reports)
     {
-        var result = await handler.Handle(CurrentUserId, ct);
-        return result.ToActionResult();
+        _bills = bills;
+        _incomes = incomes;
+        _reports = reports;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<MonthSummaryDto>>> List(CancellationToken ct)
+    {
+        return (await _bills.List(CurrentUserId, ct)).ToActionResult();
     }
 
     [HttpGet("{competence}")]
-    public async Task<ActionResult<MonthDetailDto>> Get(string competence, [FromServices] GetMonthHandler handler, CancellationToken ct)
+    public async Task<ActionResult<MonthDetailDto>> Get(string competence, CancellationToken ct)
     {
-        if (!TryParseCompetence(competence, out var date))
-        {
-            return InvalidCompetence();
-        }
-
-        var result = await handler.Handle(CurrentUserId, date, ct);
-        return result.ToActionResult();
+        return TryParseCompetence(competence, out var date)
+            ? (await _bills.Get(CurrentUserId, date, ct)).ToActionResult()
+            : InvalidCompetence();
     }
 
     [HttpPost("open")]
-    public async Task<ActionResult<DateOnly>> Open([FromServices] OpenMonthHandler handler, CancellationToken ct)
+    public async Task<ActionResult<DateOnly>> Open(CancellationToken ct)
     {
-        var result = await handler.Handle(CurrentUserId, ct);
-        return result.ToActionResult();
+        return (await _bills.Open(CurrentUserId, ct)).ToActionResult();
     }
 
     [HttpPost("{competence}/bills")]
-    public async Task<ActionResult> AddBill(string competence, AddMonthlyBillRequest request, [FromServices] AddMonthlyBillHandler handler, CancellationToken ct)
+    public async Task<ActionResult> AddBill(string competence, AddMonthlyBillRequest request, CancellationToken ct)
     {
-        if (!TryParseCompetence(competence, out var date))
-        {
-            return InvalidCompetence();
-        }
-
-        var result = await handler.Handle(CurrentUserId, date, request, ct);
-        return result.ToActionResult();
+        return TryParseCompetence(competence, out var date)
+            ? (await _bills.AddBill(CurrentUserId, date, request, ct)).ToActionResult()
+            : InvalidCompetence();
     }
 
     [HttpPost("{competence}/one-off-bills")]
-    public async Task<ActionResult> AddOneOffBill(string competence, AddOneOffBillRequest request, [FromServices] AddOneOffBillHandler handler, CancellationToken ct)
+    public async Task<ActionResult> AddOneOffBill(string competence, AddOneOffBillRequest request, CancellationToken ct)
     {
-        if (!TryParseCompetence(competence, out var date))
-        {
-            return InvalidCompetence();
-        }
-
-        var result = await handler.Handle(CurrentUserId, date, request, ct);
-        return result.ToActionResult();
+        return TryParseCompetence(competence, out var date)
+            ? (await _bills.AddOneOffBill(CurrentUserId, date, request, ct)).ToActionResult()
+            : InvalidCompetence();
     }
 
     [HttpPost("{competence}/incomes")]
-    public async Task<ActionResult> AddIncome(string competence, IncomeRequest request, [FromServices] CreateIncomeHandler handler, CancellationToken ct)
+    public async Task<ActionResult> AddIncome(string competence, IncomeRequest request, CancellationToken ct)
     {
-        if (!TryParseCompetence(competence, out var date))
-        {
-            return InvalidCompetence();
-        }
-
-        var result = await handler.Handle(CurrentUserId, date, request, ct);
-        return result.ToActionResult();
+        return TryParseCompetence(competence, out var date)
+            ? (await _incomes.Create(CurrentUserId, date, request, ct)).ToActionResult()
+            : InvalidCompetence();
     }
 
     [HttpGet("{competence}/report")]
-    public async Task<ActionResult> Report(string competence, [FromServices] GetMonthReportHandler handler, CancellationToken ct)
+    public async Task<ActionResult> Report(string competence, CancellationToken ct)
     {
         if (!TryParseCompetence(competence, out var date))
         {
             return InvalidCompetence();
         }
 
-        var result = await handler.Handle(CurrentUserId, date, ct);
-        if (result.IsFailure)
-        {
-            return ((Result)result).ToActionResult();
-        }
-
-        return File(result.Value.Content, "application/pdf", result.Value.FileName);
+        var result = await _reports.MonthPdf(CurrentUserId, date, ct);
+        return result.IsFailure
+            ? ((Result)result).ToActionResult()
+            : File(result.Value.Content, "application/pdf", result.Value.FileName);
     }
 
     [HttpGet("{competence}/categories")]
-    public async Task<ActionResult<IReadOnlyList<CategoryReportLineDto>>> Categories(string competence, [FromServices] GetCategoryReportHandler handler, CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<CategoryReportLineDto>>> Categories(string competence, CancellationToken ct)
     {
-        if (!TryParseCompetence(competence, out var date))
-        {
-            return InvalidCompetence();
-        }
-
-        var result = await handler.Handle(CurrentUserId, date, ct);
-        return result.ToActionResult();
+        return TryParseCompetence(competence, out var date)
+            ? (await _reports.Categories(CurrentUserId, date, ct)).ToActionResult()
+            : InvalidCompetence();
     }
 }

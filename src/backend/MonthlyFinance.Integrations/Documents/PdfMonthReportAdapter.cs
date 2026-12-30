@@ -1,4 +1,4 @@
-using MigraDoc.DocumentObjectModel;
+﻿using MigraDoc.DocumentObjectModel;
 using MonthlyFinance.Contracts.Dtos;
 using MonthlyFinance.Contracts.Rules;
 using MonthlyFinance.Features.Reports;
@@ -42,12 +42,12 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
         AddComparison(section, model, palette);
         AddProgress(section, month.Totals, pills, palette);
         AddAllocation(section, month, pills, palette);
-        AddCategories(section, month, pills, palette);
 
         section.AddPageBreak();
         AddBills(section, month, DateOnly.FromDateTime(model.GeneratedAt.DateTime), palette);
         AddInvestments(section, model, palette);
         AddIncomes(section, month, palette);
+        AddCharts(section, model, pills, palette);
 
         var renderer = PdfDesign.CreateRenderer(document);
         renderer.PrepareRenderPages();
@@ -263,7 +263,6 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
 
     private static void AddCategories(Section section, MonthDetailDto month, PdfPills pills, PdfPalette palette)
     {
-        PdfSectionHeading.AddToSection(section, "Contas por categoria", palette);
         var groups = month.Bills
             .Where(b => !b.IsInvestment)
             .GroupBy(b => b.BillCategoryName)
@@ -273,7 +272,6 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
             .ToList();
         if (groups.Count == 0)
         {
-            AddNote(section, "Sem contas neste mês.");
             return;
         }
 
@@ -284,7 +282,7 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
             rows.Add(new CategoryBar($"Outras ({rest.Count})", rest.Sum(c => c.Planned), rest.Sum(c => c.Paid)));
         }
 
-        Reserve(section, pills, PdfReportCharts.CategoriesHeightPoints, 2, PdfReportCharts.Categories(rows, palette));
+        Reserve(section, pills, PdfReportCharts.CategoriesHeightPoints + PdfReportHistoryCharts.HeaderHeightPoints, 8, PdfReportHistoryCharts.Titled("Contas por categoria", "Previsto e já pago em cada categoria de conta do mês.", PdfReportCharts.Categories(rows, palette)));
     }
 
     private static void AddBills(Section section, MonthDetailDto month, DateOnly today, PdfPalette palette)
@@ -414,6 +412,150 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
         }
 
         PdfReportTables.Body(table, new[] { "Total", PdfReportFormat.Money(month.Incomes.Sum(i => i.Amount)) }, aligns, null, true);
+    }
+
+    private const int TrendMonths = 6;
+    private const int RecentMonths = 3;
+    private const int ProjectionMonths = 3;
+
+    private static string ShortMonth(DateOnly competence)
+    {
+        var text = competence.ToString("MMM", PdfReportFormat.Culture).TrimEnd('.');
+        return char.ToUpper(text[0], PdfReportFormat.Culture) + text[1..];
+    }
+
+    private static List<ShareSlice> TopSlices(IEnumerable<ShareSlice> items, int max)
+    {
+        var ordered = items.Where(i => i.Value > 0m).OrderByDescending(i => i.Value).ToList();
+        var result = ordered.Take(max).ToList();
+        var rest = ordered.Skip(max).ToList();
+        if (rest.Count > 0)
+        {
+            result.Add(new ShareSlice($"Outras ({rest.Count})", rest.Sum(i => i.Value), PdfDraw.OthersColor));
+        }
+
+        return result;
+    }
+
+    private static List<ShareSlice> CategorySlices(IEnumerable<MonthBillDto> bills)
+    {
+        return bills
+            .Where(b => !b.IsInvestment)
+            .GroupBy(b => (b.BillCategoryId, b.BillCategoryName))
+            .Select(g => new ShareSlice(g.Key.BillCategoryName, g.Sum(b => b.PlannedAmount), PdfDraw.CategoryColor(g.Key.BillCategoryId)))
+            .ToList();
+    }
+
+    private static decimal ExpectedBalance(MonthTotalsDto totals)
+    {
+        return totals.IncomePlanned - totals.Planned - totals.InvestmentPlanned;
+    }
+
+    private static void AddRow(Section section, PdfPills pills, double spaceBefore, Action<PdfSharp.Drawing.XGraphics, PdfSharp.Drawing.XRect> left, Action<PdfSharp.Drawing.XGraphics, PdfSharp.Drawing.XRect> right)
+    {
+        Reserve(section, pills, PdfReportHistoryCharts.RowHeightPoints, spaceBefore, PdfReportHistoryCharts.Pair(left, right));
+    }
+
+    private static void AddCharts(Section section, MonthReportModel model, PdfPills pills, PdfPalette palette)
+    {
+        var month = model.Month;
+        var timeline = (model.Timeline ?? new[] { new MonthSummaryDto(month.Competence, month.Totals) }).OrderBy(t => t.Competence).ToList();
+        var window = timeline.TakeLast(TrendMonths).ToList();
+        var history = (model.History ?? new[] { month }).OrderBy(h => h.Competence).ToList();
+        var totals = month.Totals;
+
+        section.AddPageBreak();
+        var heading = PdfSectionHeading.AddToSection(section, "Análise gráfica", palette);
+        heading.Format.SpaceBefore = Unit.FromPoint(0);
+
+        AddCategories(section, month, pills, palette);
+
+        var byCategory = TopSlices(CategorySlices(month.Bills), MaxCategories);
+        var inIncome = byCategory
+            .Select(slice => slice with { Value = totals.IncomePlanned > 0m ? slice.Value / totals.IncomePlanned * 100m : 0m })
+            .ToList();
+        AddRow(
+            section,
+            pills,
+            12,
+            PdfReportHistoryCharts.Donut("Peso das categorias nas contas", $"Como as contas de {PdfReportFormat.MonthTitle(month.Competence)} se dividem.", byCategory),
+            PdfReportHistoryCharts.HorizontalBars("Peso das categorias na renda", "Quanto da renda do mês cada categoria consome.", inIncome));
+
+        var recent = window.TakeLast(RecentMonths).ToList();
+        var averageIncome = recent.Average(t => t.Totals.IncomePlanned);
+        var averagePlanned = recent.Average(t => t.Totals.Planned);
+        var averageInvestment = recent.Average(t => t.Totals.InvestmentPlanned);
+        var future = Enumerable.Range(1, ProjectionMonths).Select(i => window[^1].Competence.AddMonths(i)).ToList();
+
+        var allocation = window
+            .Select(t => new MonthStack(ShortMonth(t.Competence), new[] { t.Totals.Planned, t.Totals.InvestmentPlanned, Math.Max(0m, ExpectedBalance(t.Totals)) }))
+            .ToList();
+        var commitment = window
+            .Select(t => new CommitmentPoint(ShortMonth(t.Competence), t.Totals.IncomePlanned > 0m ? t.Totals.Planned / t.Totals.IncomePlanned * 100m : null, false))
+            .Concat(future.Select(c => new CommitmentPoint(ShortMonth(c), averageIncome > 0m ? averagePlanned / averageIncome * 100m : null, true)))
+            .ToList();
+        AddRow(
+            section,
+            pills,
+            12,
+            PdfReportHistoryCharts.StackedColumns("Para onde vai a renda", "Contas, aportes e sobra em cada mês.", allocation, new[] { "Contas", "Aportes", "Sobra" }, new[] { palette.Accent, PdfReportFormat.Teal, palette.AccentBorder }),
+            PdfReportHistoryCharts.Commitment("Comprometimento da renda", "Contas sobre a renda. Tracejado: projeção (média de 3 meses).", commitment));
+
+        var ranking = TopSlices(CategorySlices(history.SelectMany(h => h.Bills)), MaxCategories);
+        var shown = ranking.Select(r => r.Name).ToList();
+        var stacks = history
+            .Select(h =>
+            {
+                var byName = CategorySlices(h.Bills).ToDictionary(c => c.Name, c => c.Value);
+                var values = shown.Select(name => byName.GetValueOrDefault(name)).ToList();
+                if (ranking.Count > 0 && ranking[^1].Color == PdfDraw.OthersColor)
+                {
+                    values[^1] = byName.Where(c => !shown.Take(shown.Count - 1).Contains(c.Key)).Sum(c => c.Value);
+                }
+
+                return new MonthStack(ShortMonth(h.Competence), values);
+            })
+            .ToList();
+        var projectedBalance = averageIncome - averagePlanned - averageInvestment;
+        var balance = window
+            .Select(t => new TrendPoint(ShortMonth(t.Competence), ExpectedBalance(t.Totals), false))
+            .Concat(future.Select(c => new TrendPoint(ShortMonth(c), projectedBalance, true)))
+            .ToList();
+        AddRow(
+            section,
+            pills,
+            12,
+            PdfReportHistoryCharts.StackedColumns("Categorias ao longo dos meses", "Previsto de cada categoria de conta.", stacks, shown, ranking.Select(r => r.Color).ToList()),
+            PdfReportHistoryCharts.Line("Saldo e projeção", "Saldo esperado do mês. Tracejado: projeção.", balance, palette, true));
+
+        var investments = model.Investments;
+        if (investments is null || investments.Total <= 0m)
+        {
+            return;
+        }
+
+        var openings = investments.Openings ?? Array.Empty<OpeningDto>();
+        var running = 0m;
+        var accumulated = new List<TrendPoint>();
+        for (var i = 0; i < timeline.Count; i++)
+        {
+            var key = timeline[i].Competence;
+            var opening = openings
+                .Where(o => (o.Date.Year == key.Year && o.Date.Month == key.Month) || (i == 0 && o.Date < key))
+                .Sum(o => o.Amount);
+            running += timeline[i].Totals.Invested - timeline[i].Totals.Withdrawn + opening;
+            accumulated.Add(new TrendPoint(ShortMonth(key), running, false));
+        }
+
+        var institutions = TopSlices(
+            (investments.ByInstitution ?? Array.Empty<InstitutionTotalDto>()).OrderByDescending(i => i.Total).Select((i, n) => new ShareSlice(i.Institution, i.Total, PdfDraw.SeriesColor(n))),
+            MaxCategories);
+        AddRow(
+            section,
+            pills,
+            12,
+            PdfReportHistoryCharts.Line("Total investido acumulado", "Aportes menos resgates, incluindo saldos iniciais.", accumulated.TakeLast(TrendMonths).ToList(), palette, false),
+            PdfReportHistoryCharts.Donut("Investido por instituição", "Onde está o dinheiro investido hoje.", institutions));
     }
 
     private static Paragraph AddNote(Section section, string text)

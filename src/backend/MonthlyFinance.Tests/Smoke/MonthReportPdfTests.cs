@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using System.Text;
 using MonthlyFinance.Contracts.Dtos;
 using MonthlyFinance.Contracts.Rules;
@@ -21,6 +21,8 @@ public class MonthReportPdfTests
         GlobalFontSettings.FontResolver = new InterFontResolver();
     }
 
+    private static readonly List<string> CategoryIds = new() { "Moradia", "Cartão de crédito", "Contas de consumo", "Alimentação", "Investimentos" };
+
     private static Guid IdOf(string name)
     {
         return new Guid(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes(name)));
@@ -33,7 +35,7 @@ public class MonthReportPdfTests
             Guid.NewGuid(),
             IdOf(name),
             name,
-            1,
+            CategoryIds.IndexOf(category) + 1,
             category,
             planned,
             null,
@@ -68,6 +70,8 @@ public class MonthReportPdfTests
         var totals = MonthTotals.Compute(bills.Select(b => new BillAmounts(b.PlannedAmount, b.PaidAmount, b.IsInvestment)), incomes.Select(i => new IncomeAmount(i.Amount)), 100m);
         var detail = new MonthDetailDto(Jan, true, totals, bills, incomes);
         MonthDetailDto? previous = null;
+        var timeline = new List<MonthSummaryDto>();
+        var history = new List<MonthDetailDto>();
         if (withData)
         {
             var before = new List<MonthBillDto>
@@ -81,10 +85,32 @@ public class MonthReportPdfTests
             };
             var beforeTotals = MonthTotals.Compute(before.Select(b => new BillAmounts(b.PlannedAmount, b.PaidAmount, b.IsInvestment)), new[] { new IncomeAmount(12000m) });
             previous = new MonthDetailDto(Jan.AddMonths(-1), false, beforeTotals, before, new[] { new IncomeDto(Guid.NewGuid(), "Salário", 12000m) });
+
+            for (var offset = 5; offset >= 2; offset--)
+            {
+                var factor = 0.9m + 0.025m * (5 - offset);
+                var older = before.Select(x => Bill(x.Name, x.BillCategoryName, Math.Round(x.PlannedAmount * factor, 2), Math.Round(x.PlannedAmount * factor, 2), null, x.IsInvestment, x.Institution)).ToList();
+                var olderTotals = MonthTotals.Compute(older.Select(x => new BillAmounts(x.PlannedAmount, x.PaidAmount, x.IsInvestment)), new[] { new IncomeAmount(11000m + 300m * (5 - offset)) });
+                var olderMonth = new MonthDetailDto(Jan.AddMonths(-offset), false, olderTotals, older, Array.Empty<IncomeDto>());
+                history.Add(olderMonth);
+                timeline.Add(new MonthSummaryDto(olderMonth.Competence, olderTotals));
+            }
+
+            history.Add(previous);
+            history.Add(detail);
+            timeline.Add(new MonthSummaryDto(previous.Competence, beforeTotals));
+            timeline.Add(new MonthSummaryDto(Jan, totals));
         }
 
-        var investments = withData ? InvestmentRules.Summarize(new[] { new InvestmentLine(Guid.NewGuid(), "Reserva", "Pic Pay", "110% do CDI", true, 4000m, 500m, null) }, new[] { new MonthContribution(Jan, 500m) }, Jan, 13000m) : null;
-        return new MonthReportModel(detail, previous, investments, new DateTimeOffset(2027, 1, 10, 9, 30, 0, TimeSpan.FromHours(-3)));
+        var reserve = Guid.NewGuid();
+        var openings = new[] { new OpeningDto(Guid.NewGuid(), "Poupança", "Pic Pay", null, 6000m, Jan.AddMonths(-8), null) };
+        var lines = new[]
+        {
+            new InvestmentLine(reserve, "Reserva", "Pic Pay", "110% do CDI", true, 4000m, 500m, null),
+            new InvestmentLine(Guid.NewGuid(), "CDB", "C6 Bank", "100% do CDI", true, 1500m, 0m, null)
+        };
+        var investments = withData ? InvestmentRules.Summarize(lines, new[] { new MonthContribution(Jan, 500m) }, Jan, 13000m, openings) : null;
+        return new MonthReportModel(detail, previous, investments, new DateTimeOffset(2027, 1, 10, 9, 30, 0, TimeSpan.FromHours(-3)), withData ? timeline : null, withData ? history : null);
     }
 
     private static async Task<byte[]> Generate(MonthReportModel model)
@@ -114,7 +140,7 @@ public class MonthReportPdfTests
     [Fact]
     public void Report_file_name_has_month_user_and_timestamp()
     {
-        var name = GetMonthReportHandler.FileNameOf(Jan, "Marcos Aurélio Freire", new DateTimeOffset(2027, 1, 10, 9, 30, 5, TimeSpan.FromHours(-3)));
+        var name = ReportsHandler.FileNameOf(Jan, "Marcos Aurélio Freire", new DateTimeOffset(2027, 1, 10, 9, 30, 5, TimeSpan.FromHours(-3)));
 
         Assert.Equal("resumo_janeiro_2027_marcos_aurelio_freire_20270110_093005.pdf", name);
     }

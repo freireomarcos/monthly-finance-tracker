@@ -1,4 +1,4 @@
-using MonthlyFinance.Api.Security;
+﻿using MonthlyFinance.Api.Security;
 using MonthlyFinance.BuildingBlocks.Results;
 using MonthlyFinance.Contracts.Dtos;
 using MonthlyFinance.Features.Auth;
@@ -16,16 +16,14 @@ public class AuthController : ApiControllerBase
     public const string RequestedWithHeader = "X-Requested-With";
     public const string RequestedWithValue = "MonthlyFinance";
 
-    private readonly SignInWithGoogleHandler _signIn;
-    private readonly RefreshSessionHandler _refresh;
-    private readonly SignOutHandler _signOut;
+    private readonly AuthHandler _auth;
+    private readonly UsersHandler _users;
     private readonly bool _secureCookie;
 
-    public AuthController(SignInWithGoogleHandler signIn, RefreshSessionHandler refresh, SignOutHandler signOut, IConfiguration configuration)
+    public AuthController(AuthHandler auth, UsersHandler users, IConfiguration configuration)
     {
-        _signIn = signIn;
-        _refresh = refresh;
-        _signOut = signOut;
+        _auth = auth;
+        _users = users;
         _secureCookie = !string.Equals(configuration["Auth:CookieSecure"], "false", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -39,7 +37,7 @@ public class AuthController : ApiControllerBase
             return Forbid();
         }
 
-        var result = await _signIn.Handle(request, ct);
+        var result = await _auth.SignIn(request, ct);
         return Respond(result);
     }
 
@@ -53,7 +51,7 @@ public class AuthController : ApiControllerBase
             return Forbid();
         }
 
-        var result = await _refresh.Handle(Request.Cookies[RefreshCookie], ct);
+        var result = await _auth.Refresh(Request.Cookies[RefreshCookie], ct);
         if (result.IsFailure)
         {
             ClearRefreshCookie();
@@ -71,16 +69,15 @@ public class AuthController : ApiControllerBase
             return Forbid();
         }
 
-        await _signOut.Handle(Request.Cookies[RefreshCookie], ct);
+        await _auth.SignOut(Request.Cookies[RefreshCookie], ct);
         ClearRefreshCookie();
         return NoContent();
     }
 
     [HttpGet("me")]
-    public async Task<ActionResult<AuthUserDto>> Me([FromServices] GetCurrentUserHandler handler, CancellationToken ct)
+    public async Task<ActionResult<AuthUserDto>> Me(CancellationToken ct)
     {
-        var result = await handler.Handle(CurrentUserId, ct);
-        return result.ToActionResult();
+        return (await _users.GetCurrent(CurrentUserId, ct)).ToActionResult();
     }
 
     private ActionResult<AuthSessionDto> Respond(Result<AuthSession> result)

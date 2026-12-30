@@ -31,12 +31,17 @@ public class InvestmentReader : IInvestmentReader
             LEFT JOIN Payments p ON p.MonthlyBillId = b.Id
             WHERE b.UserId = @UserId
             GROUP BY b.Competence;
+            SELECT o.Id, o.Name, o.Institution, o.RateText, o.Amount, o.Date, o.Notes
+            FROM InvestmentOpenings o
+            WHERE o.UserId = @UserId
+            ORDER BY o.Date DESC, o.Name;
             """;
 
         using var connection = _connections.CreateConnection();
         using var grid = await connection.QueryMultipleAsync(new CommandDefinition(sql, new { UserId = userId }, cancellationToken: ct));
         var lines = (await grid.ReadAsync<LineRow>()).Select(r => new InvestmentLine(r.UserBillId, r.Name, r.Institution, r.RateText, r.IsActive, r.Contributed, r.Withdrawn, r.LastContribution)).ToList();
         var months = (await grid.ReadAsync<MonthRow>()).Select(r => new MonthContribution(r.Competence, r.Amount)).ToList();
+        var openings = (await grid.ReadAsync<OpeningRow>()).Select(r => new OpeningDto(r.Id, r.Name, r.Institution, r.RateText, r.Amount, r.Date, r.Notes)).ToList();
         DateOnly? latest = months.Count == 0 ? null : months.Max(m => m.Competence);
 
         var income = 0m;
@@ -48,7 +53,7 @@ public class InvestmentReader : IInvestmentReader
                 cancellationToken: ct));
         }
 
-        return InvestmentRules.Summarize(lines, months, latest, income);
+        return InvestmentRules.Summarize(lines, months, latest, income, openings);
     }
 
     private sealed class LineRow
@@ -61,6 +66,17 @@ public class InvestmentReader : IInvestmentReader
         public decimal Contributed { get; set; }
         public decimal Withdrawn { get; set; }
         public DateOnly? LastContribution { get; set; }
+    }
+
+    private sealed class OpeningRow
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string? Institution { get; set; }
+        public string? RateText { get; set; }
+        public decimal Amount { get; set; }
+        public DateOnly Date { get; set; }
+        public string? Notes { get; set; }
     }
 
     private sealed class MonthRow

@@ -30,6 +30,16 @@ function resolve(name: string, fallback: string): string {
   return value || fallback;
 }
 
+const CATEGORY_COLORS = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#EDC948', '#B07AA1', '#FF9DA7', '#9C755F', '#BAB0AC', '#86BCB6'];
+const CATEGORY_COLORS_DARK = ['#7FA3C8', '#F8B070', '#EE8A8C', '#9BCFCB', '#7CBF74', '#F2D675', '#C79FBE', '#FFBDC3', '#BC9C88', '#CFC8C5', '#A9D2CE'];
+
+/** Cor fixa por categoria (mesma regra do PDF): a mesma categoria tem sempre a mesma cor. */
+export function categoryColor(categoryId: number): string {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const palette = dark ? CATEGORY_COLORS_DARK : CATEGORY_COLORS;
+  return palette[(((categoryId - 1) % palette.length) + palette.length) % palette.length];
+}
+
 export function chartColors(): ChartColors {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   return {

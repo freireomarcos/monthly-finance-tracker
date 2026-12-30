@@ -1,4 +1,5 @@
-using PdfSharp.Drawing;
+﻿using PdfSharp.Drawing;
+using static MonthlyFinance.Integrations.Documents.PdfDraw;
 
 namespace MonthlyFinance.Integrations.Documents;
 
@@ -7,21 +8,10 @@ internal sealed record CategoryBar(string Name, decimal Planned, decimal Paid);
 /// <summary>Graficos simples desenhados direto no PDF, dentro das areas reservadas com <see cref="PdfPills.AddCanvas"/>.</summary>
 internal static class PdfReportCharts
 {
-    private const double PointsPerCentimeter = 28.3465;
     public const double CategoriesHeightPoints = 170;
     private const double LegendPoints = 16;
     public const double ProgressHeightPoints = 8;
     public const double AllocationHeightPoints = 46;
-
-    private static XFont Font(double size, bool bold = false)
-    {
-        return new XFont(InterFontResolver.FamilyInter, size, bold ? XFontStyle.Bold : XFontStyle.Regular);
-    }
-
-    private static XSolidBrush Brush(MigraDoc.DocumentObjectModel.Color color)
-    {
-        return new XSolidBrush(PdfPills.ToColor(color));
-    }
 
     public static Action<XGraphics, XRect> Progress(decimal paid, decimal planned, PdfPalette palette)
     {
@@ -115,15 +105,8 @@ internal static class PdfReportCharts
             var plotBottom = r.Bottom - labelRoom;
             var plotHeight = plotBottom - plotTop;
 
-            var step = NiceStep((double)maxPlanned / 4);
-            var top = Math.Ceiling((double)maxPlanned / step) * step;
-            var gridPen = new XPen(PdfPills.ToColor(PdfDesign.Line), 0.5);
-            for (var value = 0.0; value <= top + 0.001; value += step)
-            {
-                var y = plotBottom - plotHeight * (value / top);
-                g.DrawLine(gridPen, plotLeft, y, plotRight, y);
-                g.DrawString(((decimal)value).ToString("N0", PdfReportFormat.Culture), Font(6.5), Brush(PdfDesign.Muted), new XRect(r.X, y - 5, axisWidth - 6, 10), XStringFormats.CenterRight);
-            }
+            var plot = new XRect(plotLeft, plotTop, plotRight - plotLeft, plotHeight);
+            var top = DrawAxes(g, plot, 0, (double)maxPlanned, null, value => ((decimal)value).ToString("N0", PdfReportFormat.Culture), axisWidth).Top;
 
             var slot = (plotRight - plotLeft) / rows.Count;
             var barWidth = Math.Min(slot * 0.5, 30);
@@ -148,7 +131,6 @@ internal static class PdfReportCharts
                 }
             }
 
-            g.DrawLine(new XPen(PdfPills.ToColor(PdfDesign.Muted), 0.7), plotLeft, plotBottom, plotRight, plotBottom);
         };
     }
 
@@ -161,20 +143,6 @@ internal static class PdfReportCharts
             g.DrawString(label, Font(7), Brush(PdfDesign.Muted), new XRect(x + 11, r.Y, 60, 13), XStringFormats.CenterLeft);
             x += 62;
         }
-    }
-
-    private static double NiceStep(double raw)
-    {
-        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-        foreach (var factor in new[] { 1.0, 2.0, 2.5, 5.0, 10.0 })
-        {
-            if (raw <= factor * magnitude)
-            {
-                return factor * magnitude;
-            }
-        }
-
-        return 10 * magnitude;
     }
 
     private static List<string> Wrap(string text, double size, double widthCm)

@@ -23,9 +23,9 @@ public class WithdrawalHandlersTests
         _guard = new MonthGuard(_bills);
     }
 
-    private RegisterWithdrawalHandler Register()
+    private MonthlyBillsHandler Register()
     {
-        return new RegisterWithdrawalHandler(_bills, _guard, new FakeCatalogReadPort(), new RegisterWithdrawalRequestValidator());
+        return TestHandlers.MonthlyBills(_store);
     }
 
     private MonthlyBill InvestmentBill(DateOnly competence, decimal contributed)
@@ -46,7 +46,7 @@ public class WithdrawalHandlersTests
     {
         var bill = InvestmentBill(Dec, 500m);
 
-        var result = await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(200m, Dec, "emergência"), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(200m, Dec, "emergência"), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         var withdrawal = Assert.Single(bill.Withdrawals);
@@ -61,10 +61,10 @@ public class WithdrawalHandlersTests
         var bill = _store.AddMonthlyBill(_store.AddUserBill(User, "Internet", 100m), Dec, 100m);
         bill.Payments.Add(new Payment { Id = Guid.NewGuid(), MonthlyBillId = bill.Id, Amount = 100m, PaidAt = Dec, PaymentMethodId = 1 });
 
-        var result = await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(10m, Dec, null), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(10m, Dec, null), CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(RegisterWithdrawalHandler.NotInvestmentMessage, result.Errors[0].Message);
+        Assert.Equal(MonthlyBillsHandler.NotInvestmentMessage, result.Errors[0].Message);
         Assert.Empty(bill.Withdrawals);
     }
 
@@ -73,12 +73,12 @@ public class WithdrawalHandlersTests
     {
         var bill = InvestmentBill(Dec, 300m);
 
-        var first = await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(200m, Dec, null), CancellationToken.None);
-        var second = await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(150m, Dec, null), CancellationToken.None);
+        var first = await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(200m, Dec, null), CancellationToken.None);
+        var second = await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(150m, Dec, null), CancellationToken.None);
 
         Assert.True(first.IsSuccess);
         Assert.True(second.IsFailure);
-        Assert.Equal(RegisterWithdrawalHandler.ExceedsInvestedMessage, second.Errors[0].Message);
+        Assert.Equal(MonthlyBillsHandler.ExceedsInvestedMessage, second.Errors[0].Message);
         Assert.Single(bill.Withdrawals);
     }
 
@@ -91,7 +91,7 @@ public class WithdrawalHandlersTests
         old.Payments.Add(new Payment { Id = Guid.NewGuid(), MonthlyBillId = old.Id, Amount = 500m, PaidAt = Dec, PaymentMethodId = 1 });
         var current = _store.AddMonthlyBill(userBill, Jan, 500m);
 
-        var result = await Register().Handle(User, current.Id, new RegisterWithdrawalRequest(400m, Jan, null), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(User, current.Id, new RegisterWithdrawalRequest(400m, Jan, null), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.Single(current.Withdrawals);
@@ -103,7 +103,7 @@ public class WithdrawalHandlersTests
         var old = InvestmentBill(Dec, 500m);
         _store.AddMonthlyBill(_store.UserBills.First(u => u.Id == old.UserBillId), Jan, 500m);
 
-        var result = await Register().Handle(User, old.Id, new RegisterWithdrawalRequest(100m, Jan, null), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(User, old.Id, new RegisterWithdrawalRequest(100m, Jan, null), CancellationToken.None);
 
         Assert.True(result.IsFailure);
         Assert.Equal(CompetenceRules.NotEditableMessage, result.Errors[0].Message);
@@ -115,7 +115,7 @@ public class WithdrawalHandlersTests
     {
         var bill = InvestmentBill(Dec, 500m);
 
-        var result = await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(0m, Dec, null), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(0m, Dec, null), CancellationToken.None);
 
         Assert.True(result.IsFailure);
         Assert.Empty(bill.Withdrawals);
@@ -126,7 +126,7 @@ public class WithdrawalHandlersTests
     {
         var bill = InvestmentBill(Dec, 500m);
 
-        var result = await Register().Handle(Other, bill.Id, new RegisterWithdrawalRequest(10m, Dec, null), CancellationToken.None);
+        var result = await Register().RegisterWithdrawal(Other, bill.Id, new RegisterWithdrawalRequest(10m, Dec, null), CancellationToken.None);
 
         Assert.True(result.IsFailure);
         Assert.Equal(CommonMessages.NotFound, result.Errors[0].Message);
@@ -136,12 +136,12 @@ public class WithdrawalHandlersTests
     public async Task Remove_withdrawal_in_latest_month_succeeds_and_other_user_cannot()
     {
         var bill = InvestmentBill(Dec, 500m);
-        await Register().Handle(User, bill.Id, new RegisterWithdrawalRequest(100m, Dec, null), CancellationToken.None);
+        await Register().RegisterWithdrawal(User, bill.Id, new RegisterWithdrawalRequest(100m, Dec, null), CancellationToken.None);
         var id = bill.Withdrawals[0].Id;
-        var handler = new RemoveWithdrawalHandler(_bills, _guard);
+        var handler = TestHandlers.MonthlyBills(_store);
 
-        var foreign = await handler.Handle(Other, id, CancellationToken.None);
-        var own = await handler.Handle(User, id, CancellationToken.None);
+        var foreign = await handler.RemoveWithdrawal(Other, id, CancellationToken.None);
+        var own = await handler.RemoveWithdrawal(User, id, CancellationToken.None);
 
         Assert.True(foreign.IsFailure);
         Assert.True(own.IsSuccess);
@@ -154,10 +154,10 @@ public class WithdrawalHandlersTests
         var bill = InvestmentBill(Dec, 0m);
         bill.Withdrawals.Add(new Withdrawal { Id = Guid.NewGuid(), MonthlyBillId = bill.Id, Amount = 10m, Date = Dec });
 
-        var result = await new RemoveMonthlyBillHandler(_bills, _guard).Handle(User, bill.Id, CancellationToken.None);
+        var result = await TestHandlers.MonthlyBills(_store).RemoveBill(User, bill.Id, CancellationToken.None);
 
         Assert.True(result.IsFailure);
-        Assert.Equal(RemoveMonthlyBillHandler.HasPaymentsMessage, result.Errors[0].Message);
+        Assert.Equal(MonthlyBillsHandler.HasPaymentsMessage, result.Errors[0].Message);
         Assert.Contains(_store.MonthlyBills, b => b.Id == bill.Id);
     }
 }

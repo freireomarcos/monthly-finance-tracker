@@ -11,13 +11,24 @@ namespace MonthlyFinance.Tests.Handlers;
 public class CatalogAdminTests
 {
     private readonly FakeCatalogAdminRepository _catalog = new();
+    private readonly CatalogHandler _handler;
+
+    public CatalogAdminTests()
+    {
+        _handler = new CatalogHandler(
+            new FakeCatalogReadPort(),
+            _catalog,
+            new BillCategoryRequestValidator(),
+            new PaymentMethodRequestValidator(),
+            new CardRequestValidator(),
+            new OperationTypeRequestValidator(),
+            new BillTemplateRequestValidator());
+    }
 
     [Fact]
     public async Task Create_category_uses_next_id_and_starts_active()
     {
-        var handler = new CreateBillCategoryHandler(_catalog, new BillCategoryRequestValidator());
-
-        var result = await handler.Handle(new BillCategoryRequest("Lazer", 11), CancellationToken.None);
+        var result = await _handler.CreateCategory(new BillCategoryRequest("Lazer", 11), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         var created = Assert.Single(_catalog.Categories, c => c.Name == "Lazer");
@@ -28,11 +39,8 @@ public class CatalogAdminTests
     [Fact]
     public async Task Duplicate_names_are_blocked_on_create_and_update()
     {
-        var create = new CreateBillCategoryHandler(_catalog, new BillCategoryRequestValidator());
-        var update = new UpdateBillCategoryHandler(_catalog, new BillCategoryRequestValidator());
-
-        var created = await create.Handle(new BillCategoryRequest("Moradia", 1), CancellationToken.None);
-        var updated = await update.Handle(99, new BillCategoryRequest("Moradia", 1), CancellationToken.None);
+        var created = await _handler.CreateCategory(new BillCategoryRequest("Moradia", 1), CancellationToken.None);
+        var updated = await _handler.UpdateCategory(99, new BillCategoryRequest("Moradia", 1), CancellationToken.None);
 
         Assert.Equal(CatalogMessages.DuplicateName, created.Errors[0].Message);
         Assert.Equal(CatalogMessages.DuplicateName, updated.Errors[0].Message);
@@ -41,9 +49,7 @@ public class CatalogAdminTests
     [Fact]
     public async Task Update_keeps_the_same_name_for_the_same_record()
     {
-        var update = new UpdateBillCategoryHandler(_catalog, new BillCategoryRequestValidator());
-
-        var result = await update.Handle(1, new BillCategoryRequest("Moradia", 5), CancellationToken.None);
+        var result = await _handler.UpdateCategory(1, new BillCategoryRequest("Moradia", 5), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(5, _catalog.Categories[0].SortOrder);
@@ -52,12 +58,10 @@ public class CatalogAdminTests
     [Fact]
     public async Task Deactivate_and_reactivate_never_delete()
     {
-        var handler = new SetBillTemplateActiveHandler(_catalog);
-
-        await handler.Handle(1, new SetActiveRequest(false), CancellationToken.None);
+        await _handler.SetActive<BillTemplate>(1, new SetActiveRequest(false), CancellationToken.None);
         Assert.False(_catalog.Templates[0].IsActive);
 
-        await handler.Handle(1, new SetActiveRequest(true), CancellationToken.None);
+        await _handler.SetActive<BillTemplate>(1, new SetActiveRequest(true), CancellationToken.None);
         Assert.True(_catalog.Templates[0].IsActive);
         Assert.Single(_catalog.Templates);
     }
@@ -65,11 +69,9 @@ public class CatalogAdminTests
     [Fact]
     public async Task Template_requires_an_active_category()
     {
-        var handler = new CreateBillTemplateHandler(_catalog, new BillTemplateRequestValidator());
-
-        var inactive = await handler.Handle(new BillTemplateRequest("Seguro", 99, 10m), CancellationToken.None);
-        var missing = await handler.Handle(new BillTemplateRequest("Seguro", 12345, 10m), CancellationToken.None);
-        var ok = await handler.Handle(new BillTemplateRequest("Seguro", 1, 10m), CancellationToken.None);
+        var inactive = await _handler.CreateTemplate(new BillTemplateRequest("Seguro", 99, 10m), CancellationToken.None);
+        var missing = await _handler.CreateTemplate(new BillTemplateRequest("Seguro", 12345, 10m), CancellationToken.None);
+        var ok = await _handler.CreateTemplate(new BillTemplateRequest("Seguro", 1, 10m), CancellationToken.None);
 
         Assert.Equal(CatalogMessages.InvalidCategory, inactive.Errors[0].Message);
         Assert.True(missing.IsFailure);
@@ -80,10 +82,8 @@ public class CatalogAdminTests
     [Fact]
     public async Task Create_payment_method_validates_and_assigns_id()
     {
-        var handler = new CreatePaymentMethodHandler(_catalog, new PaymentMethodRequestValidator());
-
-        var empty = await handler.Handle(new PaymentMethodRequest(" "), CancellationToken.None);
-        var ok = await handler.Handle(new PaymentMethodRequest("Vale"), CancellationToken.None);
+        var empty = await _handler.CreatePaymentMethod(new PaymentMethodRequest(" "), CancellationToken.None);
+        var ok = await _handler.CreatePaymentMethod(new PaymentMethodRequest("Vale"), CancellationToken.None);
 
         Assert.True(empty.IsFailure);
         Assert.True(ok.IsSuccess);
@@ -93,25 +93,16 @@ public class CatalogAdminTests
     [Fact]
     public async Task Unknown_record_is_not_found()
     {
-        var handler = new SetPaymentMethodActiveHandler(_catalog);
-
-        var result = await handler.Handle(555, new SetActiveRequest(false), CancellationToken.None);
+        var result = await _handler.SetActive<PaymentMethod>(555, new SetActiveRequest(false), CancellationToken.None);
 
         Assert.True(result.IsFailure);
     }
-}
-
-public class CardAndOperationTypeAdminTests
-{
-    private readonly FakeCatalogAdminRepository _catalog = new();
 
     [Fact]
     public async Task Create_card_assigns_next_id_and_blocks_duplicates()
     {
-        var handler = new CreateCardHandler(_catalog, new CardRequestValidator());
-
-        var created = await handler.Handle(new CardRequest("Cartão principal"), CancellationToken.None);
-        var duplicate = await handler.Handle(new CardRequest("Outros"), CancellationToken.None);
+        var created = await _handler.CreateCard(new CardRequest("Cartão principal"), CancellationToken.None);
+        var duplicate = await _handler.CreateCard(new CardRequest("Outros"), CancellationToken.None);
 
         Assert.True(created.IsSuccess);
         Assert.Equal(2, _catalog.Cards.Max(c => c.Id));
@@ -121,11 +112,8 @@ public class CardAndOperationTypeAdminTests
     [Fact]
     public async Task Card_and_operation_type_can_be_renamed_and_deactivated_never_deleted()
     {
-        var rename = new UpdateOperationTypeHandler(_catalog, new OperationTypeRequestValidator());
-        var deactivate = new SetCardActiveHandler(_catalog);
-
-        var renamed = await rename.Handle(1, new OperationTypeRequest("Pagamento à vista"), CancellationToken.None);
-        await deactivate.Handle(1, new SetActiveRequest(false), CancellationToken.None);
+        var renamed = await _handler.UpdateOperationType(1, new OperationTypeRequest("Pagamento à vista"), CancellationToken.None);
+        await _handler.SetActive<Card>(1, new SetActiveRequest(false), CancellationToken.None);
 
         Assert.True(renamed.IsSuccess);
         Assert.Equal("Pagamento à vista", _catalog.OperationTypes[0].Name);
@@ -136,8 +124,8 @@ public class CardAndOperationTypeAdminTests
     [Fact]
     public async Task Empty_names_are_rejected()
     {
-        var card = await new CreateCardHandler(_catalog, new CardRequestValidator()).Handle(new CardRequest(" "), CancellationToken.None);
-        var type = await new CreateOperationTypeHandler(_catalog, new OperationTypeRequestValidator()).Handle(new OperationTypeRequest(""), CancellationToken.None);
+        var card = await _handler.CreateCard(new CardRequest(" "), CancellationToken.None);
+        var type = await _handler.CreateOperationType(new OperationTypeRequest(""), CancellationToken.None);
 
         Assert.True(card.IsFailure);
         Assert.True(type.IsFailure);
