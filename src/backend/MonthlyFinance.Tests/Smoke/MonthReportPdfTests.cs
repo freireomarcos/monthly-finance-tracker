@@ -28,7 +28,7 @@ public class MonthReportPdfTests
         return new Guid(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes(name)));
     }
 
-    private static MonthBillDto Bill(string name, string category, decimal planned, decimal paid, DateOnly? due, bool investment = false, string? institution = null)
+    private static MonthBillDto Bill(string name, string category, decimal planned, decimal paid, DateOnly? due, bool investment = false, string? institution = null, bool oneOff = false)
     {
         var status = BillStatusRules.StatusOf(planned, paid, investment);
         return new MonthBillDto(
@@ -50,7 +50,8 @@ public class MonthReportPdfTests
             investment,
             institution,
             investment ? "110% do CDI" : null,
-            Array.Empty<WithdrawalDto>());
+            Array.Empty<WithdrawalDto>(),
+            oneOff);
     }
 
     private static MonthReportModel Model(bool withData = true)
@@ -63,6 +64,7 @@ public class MonthReportPdfTests
                 Bill("Energia elétrica", "Contas de consumo", 310m, 0m, new DateOnly(2027, 1, 15)),
                 Bill("Cartão de crédito", "Cartão de crédito", 2150m, 800m, new DateOnly(2027, 1, 25)),
                 Bill("Supermercado", "Alimentação", 1600m, 0m, null),
+                Bill("Conserto do carro", "Moradia", 850m, 0m, new DateOnly(2027, 1, 20), false, null, true),
                 Bill("Reserva", "Investimentos", 500m, 500m, new DateOnly(2027, 1, 10), true, "Pic Pay")
             }
             : new List<MonthBillDto>();

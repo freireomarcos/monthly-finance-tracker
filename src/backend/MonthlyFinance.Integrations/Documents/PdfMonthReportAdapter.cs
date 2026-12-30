@@ -310,7 +310,7 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
             var (label, color) = StatusStyle(bill.Status, bill.DueDate is not null && bill.DueDate < today, palette);
             PdfReportTables.Body(
                 table,
-                new[] { bill.Name, bill.BillCategoryName, PdfReportFormat.Day(bill.DueDate), PdfReportFormat.Money(bill.PlannedAmount), PdfReportFormat.Money(bill.PaidAmount), label },
+                new[] { bill.IsOneOff ? bill.Name + " (avulsa, não se repete)" : bill.Name, bill.BillCategoryName, PdfReportFormat.Day(bill.DueDate), PdfReportFormat.Money(bill.PlannedAmount), PdfReportFormat.Money(bill.PaidAmount), label },
                 aligns,
                 new Color?[] { null, PdfDesign.Muted, PdfDesign.Muted, null, null, color });
         }
