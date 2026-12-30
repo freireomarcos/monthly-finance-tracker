@@ -112,6 +112,14 @@ public class MonthReportPdfTests
     }
 
     [Fact]
+    public void Report_file_name_has_month_user_and_timestamp()
+    {
+        var name = GetMonthReportHandler.FileNameOf(Jan, "Marcos Aurélio Freire", new DateTimeOffset(2027, 1, 10, 9, 30, 5, TimeSpan.FromHours(-3)));
+
+        Assert.Equal("resumo_janeiro_2027_marcos_aurelio_freire_20270110_093005.pdf", name);
+    }
+
+    [Fact]
     public async Task Report_of_an_empty_month_still_renders()
     {
         var bytes = await Generate(Model(false));

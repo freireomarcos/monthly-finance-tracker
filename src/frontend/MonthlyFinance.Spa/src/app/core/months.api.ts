@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ConfigService } from './config.service';
@@ -41,8 +41,8 @@ export class MonthsApi {
     return this.http.delete<void>(this.config.apiUrl(`api/monthly-bills/${id}`));
   }
 
-  report(competence: string): Observable<Blob> {
-    return this.http.get(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/report`), { responseType: 'blob' });
+  report(competence: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.config.apiUrl(`api/months/${competence.slice(0, 7)}/report`), { responseType: 'blob', observe: 'response' });
   }
 
   registerPayment(billId: string, request: PaymentRequest): Observable<void> {

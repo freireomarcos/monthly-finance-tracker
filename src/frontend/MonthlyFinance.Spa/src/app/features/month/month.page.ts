@@ -714,11 +714,11 @@ export class MonthPage implements OnInit {
 
     this.exporting.set(true);
     try {
-      const file = await firstValueFrom(this.monthsApi.report(competence));
-      const url = URL.createObjectURL(file);
+      const response = await firstValueFrom(this.monthsApi.report(competence));
+      const url = URL.createObjectURL(response.body as Blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `resumo-${competence.slice(0, 7)}.pdf`;
+      link.download = /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `resumo_${competence.slice(0, 7)}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
       this.toast.show('PDF gerado.');

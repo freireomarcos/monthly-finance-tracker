@@ -134,7 +134,7 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
         TotalRow(totals, "Aportes", before.InvestmentPlanned, current.InvestmentPlanned, true, totalAligns);
         TotalRow(totals, "Saldo do mês", Balance(before), Balance(current), true, totalAligns);
 
-        var changes = BillChanges(model.Month, previous, out var truncated);
+        var changes = BillChanges(model.Month, previous);
         var title = section.AddParagraph("O que mudou nas contas");
         title.Format.Font.Size = Unit.FromPoint(8);
         title.Format.Font.Bold = true;
@@ -163,42 +163,15 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
                 aligns,
                 new Color?[] { null, color, PdfDesign.Muted, PdfDesign.Muted, color });
         }
-
-        var currentName = PdfReportFormat.MonthTitle(model.Month.Competence);
-        var notes = new List<string>();
-        if (changes.Any(c => c.Reason == "Não veio para o mês"))
-        {
-            notes.Add($"\"Não veio para o mês\": estava em {previousName} e não foi levada para {currentName}.");
-        }
-
-        if (changes.Any(c => c.Reason == "Nova neste mês"))
-        {
-            notes.Add($"\"Nova neste mês\": não existia em {previousName}.");
-        }
-
-        if (changes.Any(c => c.Reason.StartsWith("Avulsa", StringComparison.Ordinal)))
-        {
-            notes.Add("\"Avulsa\": conta lançada só em um mês, não se repete.");
-        }
-
-        if (truncated)
-        {
-            notes.Add("Mostrando as maiores variações de cada tipo.");
-        }
-
-        if (notes.Count > 0)
-        {
-            AddNote(section, string.Join("  ", notes)).Format.Font.Size = Unit.FromPoint(7);
-        }
     }
 
     private const decimal MinimumChange = 10m;
-    private const int MaxChangesPerKind = 5;
-    private const int MaxNewOrRemoved = 3;
+    private const int MaxChangesPerKind = 8;
+    private const int MaxNewOrRemoved = 5;
 
     private sealed record BillChange(string Name, string Reason, decimal? Previous, decimal? Current, decimal Delta);
 
-    private static List<BillChange> BillChanges(MonthDetailDto month, MonthDetailDto previous, out bool truncated)
+    private static List<BillChange> BillChanges(MonthDetailDto month, MonthDetailDto previous)
     {
         var now = new Dictionary<Guid, MonthBillDto>();
         foreach (var bill in month.Bills.Where(b => !b.IsInvestment))
@@ -221,7 +194,6 @@ public class PdfMonthReportAdapter : IMonthReportPdfPort
         var down = moved.Where(c => c.Delta < 0m).OrderBy(c => c.Delta).ToList();
         var added = now.Values.Where(b => !before.ContainsKey(b.UserBillId) && b.PlannedAmount > 0m).OrderByDescending(b => b.PlannedAmount).ToList();
         var removed = before.Values.Where(b => !now.ContainsKey(b.UserBillId) && b.PlannedAmount > 0m).OrderByDescending(b => b.PlannedAmount).ToList();
-        truncated = up.Count > MaxChangesPerKind || down.Count > MaxChangesPerKind || added.Count > MaxNewOrRemoved || removed.Count > MaxNewOrRemoved;
 
         var result = new List<BillChange>();
         result.AddRange(up.Take(MaxChangesPerKind).Select(c => c with { Reason = "Aumentou" }));
