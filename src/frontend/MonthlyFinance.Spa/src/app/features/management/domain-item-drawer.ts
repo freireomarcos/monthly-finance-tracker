@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminCatalogApi } from '../../core/admin-catalog.api';
 import { apiErrorMessage } from '../../core/api-error';
 import { amountText, parseAmount } from '../../core/money-rules';
-import { BillCategory, BillTemplate, Card, OperationType, PaymentMethod } from '../../core/models';
+import { BillCategory, BillTemplate, PaymentMethod } from '../../core/models';
 import { Alert } from '../../shared/alert';
 import { MoneyMask } from '../../shared/money-mask';
 import { Drawer } from '../../shared/drawer';
@@ -15,8 +15,8 @@ import { InputText } from 'primeng/inputtext';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 
-export type DomainKind = 'category' | 'method' | 'card' | 'operationType' | 'template';
-export type DomainItem = BillCategory | PaymentMethod | Card | OperationType | BillTemplate;
+export type DomainKind = 'category' | 'method' | 'template';
+export type DomainItem = BillCategory | PaymentMethod | BillTemplate;
 
 interface KindText {
   noun: string;
@@ -26,8 +26,6 @@ interface KindText {
 const TEXTS: Record<DomainKind, KindText> = {
   category: { noun: 'categoria', feminine: true },
   method: { noun: 'meio de pagamento', feminine: false },
-  card: { noun: 'cartão', feminine: false },
-  operationType: { noun: 'tipo de operação', feminine: false },
   template: { noun: 'conta sugerida', feminine: true }
 };
 
@@ -153,12 +151,6 @@ export class DomainItemDrawer implements OnInit {
       case 'method':
         await firstValueFrom(item ? this.api.updatePaymentMethod(item.id, name) : this.api.createPaymentMethod(name));
         break;
-      case 'card':
-        await firstValueFrom(item ? this.api.updateCard(item.id, name) : this.api.createCard(name));
-        break;
-      case 'operationType':
-        await firstValueFrom(item ? this.api.updateOperationType(item.id, name) : this.api.createOperationType(name));
-        break;
       case 'template':
         await firstValueFrom(
           item
@@ -182,12 +174,6 @@ export class DomainItemDrawer implements OnInit {
         break;
       case 'method':
         await firstValueFrom(this.api.setPaymentMethodActive(item.id, active));
-        break;
-      case 'card':
-        await firstValueFrom(this.api.setCardActive(item.id, active));
-        break;
-      case 'operationType':
-        await firstValueFrom(this.api.setOperationTypeActive(item.id, active));
         break;
       case 'template':
         await firstValueFrom(this.api.setTemplateActive(item.id, active));

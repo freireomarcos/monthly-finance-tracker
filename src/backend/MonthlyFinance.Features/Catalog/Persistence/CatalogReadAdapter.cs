@@ -19,8 +19,6 @@ public class CatalogReadAdapter : ICatalogReadPort
             SELECT Id, Name, SortOrder, IsActive, IsInvestment FROM BillCategories ORDER BY SortOrder, Name;
             SELECT Id, Name, IsActive FROM PaymentMethods ORDER BY Id;
             SELECT Id, Name, BillCategoryId, DefaultAmount, IsActive FROM BillTemplates ORDER BY Name;
-            SELECT Id, Name, IsActive FROM Cards ORDER BY Name;
-            SELECT Id, Name, IsActive FROM OperationTypes ORDER BY Id;
             """;
 
         using var connection = _connections.CreateConnection();
@@ -28,8 +26,6 @@ public class CatalogReadAdapter : ICatalogReadPort
         var categories = (await grid.ReadAsync<BillCategoryDto>()).ToList();
         var methods = (await grid.ReadAsync<PaymentMethodDto>()).ToList();
         var templates = (await grid.ReadAsync<BillTemplateDto>()).ToList();
-        var cards = (await grid.ReadAsync<CardDto>()).ToList();
-        var operationTypes = (await grid.ReadAsync<OperationTypeDto>()).ToList();
-        return new CatalogDto(categories, methods, templates, cards, operationTypes);
+        return new CatalogDto(categories, methods, templates);
     }
 }

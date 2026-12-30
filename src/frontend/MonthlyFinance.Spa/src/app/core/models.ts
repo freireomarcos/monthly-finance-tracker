@@ -31,18 +31,6 @@ export interface PaymentMethod {
   isActive: boolean;
 }
 
-export interface Card {
-  id: number;
-  name: string;
-  isActive: boolean;
-}
-
-export interface OperationType {
-  id: number;
-  name: string;
-  isActive: boolean;
-}
-
 export interface BillTemplate {
   id: number;
   name: string;
@@ -55,8 +43,6 @@ export interface Catalog {
   categories: BillCategory[];
   paymentMethods: PaymentMethod[];
   templates: BillTemplate[];
-  cards: Card[];
-  operationTypes: OperationType[];
 }
 
 export interface UserBill {

@@ -19,8 +19,6 @@ public class MonthlyFinanceDbContext : DbContext
     public DbSet<BillCategory> BillCategories => Set<BillCategory>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<BillTemplate> BillTemplates => Set<BillTemplate>();
-    public DbSet<Card> Cards => Set<Card>();
-    public DbSet<OperationType> OperationTypes => Set<OperationType>();
     public DbSet<UserBill> UserBills => Set<UserBill>();
     public DbSet<MonthlyBill> MonthlyBills => Set<MonthlyBill>();
     public DbSet<Payment> Payments => Set<Payment>();

@@ -32,8 +32,6 @@ interface SectionView {
 
 const VIEWS: Record<string, SectionView> = {
   categories: { kind: 'category', newLabel: 'Nova categoria', columns: ['name', 'order', 'status'] },
-  cards: { kind: 'card', newLabel: 'Novo cartão', columns: ['name', 'status'] },
-  'operation-types': { kind: 'operationType', newLabel: 'Novo tipo de operação', columns: ['name', 'status'] },
   'payment-methods': { kind: 'method', newLabel: 'Novo meio', columns: ['name', 'status'] },
   templates: { kind: 'template', newLabel: 'Nova conta sugerida', columns: ['name', 'category', 'amount', 'status'] }
 };
@@ -137,10 +135,6 @@ export class ManagementPage implements OnInit {
     switch (this.slug()) {
       case 'categories':
         return data.categories.map((item) => ({ ...empty, id: item.id, name: item.name, isActive: item.isActive, sortOrder: item.sortOrder, item }));
-      case 'cards':
-        return data.cards.map((item) => ({ ...empty, id: item.id, name: item.name, isActive: item.isActive, item }));
-      case 'operation-types':
-        return data.operationTypes.map((item) => ({ ...empty, id: item.id, name: item.name, isActive: item.isActive, item }));
       case 'payment-methods':
         return data.paymentMethods.map((item) => ({ ...empty, id: item.id, name: item.name, isActive: item.isActive, item }));
       case 'templates':

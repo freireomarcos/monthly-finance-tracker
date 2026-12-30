@@ -19,9 +19,7 @@ public class UserBillHandlersTests
         return new CatalogDto(
             new[] { new BillCategoryDto(2, "Contas de consumo", 2, true) },
             new[] { new PaymentMethodDto(1, "PIX", true) },
-            new[] { new BillTemplateDto(5, "Internet", 2, 0m, true), new BillTemplateDto(6, "Celular", 2, 0m, true), new BillTemplateDto(7, "Fax", 2, 0m, false) },
-            new[] { new CardDto(1, "Outros", true) },
-            new[] { new OperationTypeDto(1, "Pagamento direto", true) });
+            new[] { new BillTemplateDto(5, "Internet", 2, 0m, true), new BillTemplateDto(6, "Celular", 2, 0m, true), new BillTemplateDto(7, "Fax", 2, 0m, false) });
     }
 
     private UserBillsHandler FromTemplates()

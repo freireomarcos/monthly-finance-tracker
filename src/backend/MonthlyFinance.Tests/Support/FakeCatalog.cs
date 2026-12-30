@@ -1,4 +1,4 @@
-using MonthlyFinance.Contracts.Dtos;
+﻿using MonthlyFinance.Contracts.Dtos;
 using MonthlyFinance.Features.Catalog;
 using MonthlyFinance.Features.Users;
 using MonthlyFinance.Contracts.Enums;
@@ -36,9 +36,7 @@ public sealed class FakeCatalogReadPort : ICatalogReadPort
                 new BillTemplateDto(ActiveTemplate, "Internet", ActiveCategory, 0m, true),
                 new BillTemplateDto(6, "Celular", ActiveCategory, 0m, true),
                 new BillTemplateDto(InactiveTemplate, "Fax", ActiveCategory, 0m, false)
-            },
-            new[] { new CardDto(1, "Outros", true) },
-            new[] { new OperationTypeDto(1, "Pagamento direto", true) });
+            });
         return Task.FromResult(catalog);
     }
 }
@@ -47,16 +45,12 @@ public sealed class FakeCatalogAdminRepository : ICatalogAdminRepository
 {
     public List<BillCategory> Categories { get; } = new() { new BillCategory { Id = 1, Name = "Moradia", SortOrder = 1, IsActive = true }, new BillCategory { Id = 99, Name = "Antiga", SortOrder = 99, IsActive = false } };
     public List<PaymentMethod> PaymentMethods { get; } = new() { new PaymentMethod { Id = 1, Name = "PIX", IsActive = true } };
-    public List<Card> Cards { get; } = new() { new Card { Id = 1, Name = "Outros", IsActive = true } };
-    public List<OperationType> OperationTypes { get; } = new() { new OperationType { Id = 1, Name = "Pagamento direto", IsActive = true } };
     public List<BillTemplate> Templates { get; } = new() { new BillTemplate { Id = 1, Name = "Aluguel", BillCategoryId = 1, DefaultAmount = 0m, IsActive = true } };
 
     private List<T> Items<T>()
     {
         return (List<T>)(object)(typeof(T) == typeof(BillCategory) ? Categories
             : typeof(T) == typeof(PaymentMethod) ? PaymentMethods
-            : typeof(T) == typeof(Card) ? Cards
-            : typeof(T) == typeof(OperationType) ? OperationTypes
             : Templates);
     }
 

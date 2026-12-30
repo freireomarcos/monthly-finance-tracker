@@ -13,8 +13,6 @@ internal static class CatalogRegistration
         services.AddScoped<CatalogHandler>();
         services.AddScoped<IValidator<BillCategoryRequest>, BillCategoryRequestValidator>();
         services.AddScoped<IValidator<PaymentMethodRequest>, PaymentMethodRequestValidator>();
-        services.AddScoped<IValidator<CardRequest>, CardRequestValidator>();
-        services.AddScoped<IValidator<OperationTypeRequest>, OperationTypeRequestValidator>();
         services.AddScoped<IValidator<BillTemplateRequest>, BillTemplateRequestValidator>();
 
         return services;

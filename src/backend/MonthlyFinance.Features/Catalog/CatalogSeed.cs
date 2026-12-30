@@ -27,19 +27,6 @@ public static class CatalogSeed
         new() { Id = 5, Name = "Cartão de Crédito" }
     };
 
-    public static readonly Card[] Cards =
-    {
-        new() { Id = 1, Name = "Outros" }
-    };
-
-    public static readonly OperationType[] OperationTypes =
-    {
-        new() { Id = 1, Name = "Pagamento direto" },
-        new() { Id = 2, Name = "Pix no crédito" },
-        new() { Id = 3, Name = "Compra convencional" },
-        new() { Id = 4, Name = "Juros de rotativo" }
-    };
-
     public static readonly BillTemplate[] Templates =
     {
         new() { Id = 1, Name = "Aluguel", BillCategoryId = 1 },

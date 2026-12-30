@@ -53,42 +53,6 @@ public class AdminCatalogController : ApiControllerBase
         return (await _catalog.SetActive<PaymentMethod>(id, request, ct)).ToActionResult();
     }
 
-    [HttpPost("cards")]
-    public async Task<ActionResult> CreateCard(CardRequest request, CancellationToken ct)
-    {
-        return (await _catalog.CreateCard(request, ct)).ToActionResult();
-    }
-
-    [HttpPut("cards/{id:int}")]
-    public async Task<ActionResult> UpdateCard(int id, CardRequest request, CancellationToken ct)
-    {
-        return (await _catalog.UpdateCard(id, request, ct)).ToActionResult();
-    }
-
-    [HttpPatch("cards/{id:int}/active")]
-    public async Task<ActionResult> SetCardActive(int id, SetActiveRequest request, CancellationToken ct)
-    {
-        return (await _catalog.SetActive<Card>(id, request, ct)).ToActionResult();
-    }
-
-    [HttpPost("operation-types")]
-    public async Task<ActionResult> CreateOperationType(OperationTypeRequest request, CancellationToken ct)
-    {
-        return (await _catalog.CreateOperationType(request, ct)).ToActionResult();
-    }
-
-    [HttpPut("operation-types/{id:int}")]
-    public async Task<ActionResult> UpdateOperationType(int id, OperationTypeRequest request, CancellationToken ct)
-    {
-        return (await _catalog.UpdateOperationType(id, request, ct)).ToActionResult();
-    }
-
-    [HttpPatch("operation-types/{id:int}/active")]
-    public async Task<ActionResult> SetOperationTypeActive(int id, SetActiveRequest request, CancellationToken ct)
-    {
-        return (await _catalog.SetActive<OperationType>(id, request, ct)).ToActionResult();
-    }
-
     [HttpPost("bill-templates")]
     public async Task<ActionResult> CreateTemplate(BillTemplateRequest request, CancellationToken ct)
     {

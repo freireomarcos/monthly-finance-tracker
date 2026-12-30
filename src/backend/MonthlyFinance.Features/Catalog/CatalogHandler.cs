@@ -5,15 +5,13 @@ using MonthlyFinance.Features.Common;
 
 namespace MonthlyFinance.Features.Catalog;
 
-/// <summary>Leitura do catalogo e administracao dos dominios (categoria, meio de pagamento, cartao, tipo de operacao, conta sugerida). Nada e apagado: so desativado.</summary>
+/// <summary>Leitura do catalogo e administracao dos dominios (categoria, meio de pagamento, conta sugerida). Nada e apagado: so desativado.</summary>
 public class CatalogHandler
 {
     private readonly ICatalogReadPort _read;
     private readonly ICatalogAdminRepository _catalog;
     private readonly IValidator<BillCategoryRequest> _categoryValidator;
     private readonly IValidator<PaymentMethodRequest> _methodValidator;
-    private readonly IValidator<CardRequest> _cardValidator;
-    private readonly IValidator<OperationTypeRequest> _typeValidator;
     private readonly IValidator<BillTemplateRequest> _templateValidator;
 
     public CatalogHandler(
@@ -21,16 +19,12 @@ public class CatalogHandler
         ICatalogAdminRepository catalog,
         IValidator<BillCategoryRequest> categoryValidator,
         IValidator<PaymentMethodRequest> methodValidator,
-        IValidator<CardRequest> cardValidator,
-        IValidator<OperationTypeRequest> typeValidator,
         IValidator<BillTemplateRequest> templateValidator)
     {
         _read = read;
         _catalog = catalog;
         _categoryValidator = categoryValidator;
         _methodValidator = methodValidator;
-        _cardValidator = cardValidator;
-        _typeValidator = typeValidator;
         _templateValidator = templateValidator;
     }
 
@@ -59,26 +53,6 @@ public class CatalogHandler
     public async Task<Result> UpdatePaymentMethod(int id, PaymentMethodRequest request, CancellationToken ct)
     {
         return await Validate(_methodValidator, request, ct) ?? await Edit<PaymentMethod>(id, request.Name, _ => { }, ct);
-    }
-
-    public async Task<Result> CreateCard(CardRequest request, CancellationToken ct)
-    {
-        return await Validate(_cardValidator, request, ct) ?? await Insert<Card>(request.Name, _ => { }, ct);
-    }
-
-    public async Task<Result> UpdateCard(int id, CardRequest request, CancellationToken ct)
-    {
-        return await Validate(_cardValidator, request, ct) ?? await Edit<Card>(id, request.Name, _ => { }, ct);
-    }
-
-    public async Task<Result> CreateOperationType(OperationTypeRequest request, CancellationToken ct)
-    {
-        return await Validate(_typeValidator, request, ct) ?? await Insert<OperationType>(request.Name, _ => { }, ct);
-    }
-
-    public async Task<Result> UpdateOperationType(int id, OperationTypeRequest request, CancellationToken ct)
-    {
-        return await Validate(_typeValidator, request, ct) ?? await Edit<OperationType>(id, request.Name, _ => { }, ct);
     }
 
     public async Task<Result> CreateTemplate(BillTemplateRequest request, CancellationToken ct)

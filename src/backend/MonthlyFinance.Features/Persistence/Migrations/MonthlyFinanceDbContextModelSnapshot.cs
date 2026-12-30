@@ -16,7 +16,7 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230140259_MakeOpeningsStandalone";
+    public override string LastMigrationId => "20261230150625_RemoveCardsAndOperationTypes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -316,82 +316,6 @@ partial class MonthlyFinanceDbContextModelSnapshot : ModelSnapshot
                         DefaultAmount = 0m,
                         IsActive = true,
                         Name = "Mercado"
-                    });
-            });
-
-        modelBuilder.Entity("MonthlyFinance.Features.Catalog.Card", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("int");
-
-                b.Property<bool>("IsActive")
-                    .HasColumnType("bit");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("Cards");
-
-                b.HasData(
-                    new
-                    {
-                        Id = 1,
-                        IsActive = true,
-                        Name = "Outros"
-                    });
-            });
-
-        modelBuilder.Entity("MonthlyFinance.Features.Catalog.OperationType", b =>
-            {
-                b.Property<int>("Id")
-                    .HasColumnType("int");
-
-                b.Property<bool>("IsActive")
-                    .HasColumnType("bit");
-
-                b.Property<string>("Name")
-                    .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("nvarchar(100)");
-
-                b.HasKey("Id");
-
-                b.HasIndex("Name")
-                    .IsUnique();
-
-                b.ToTable("OperationTypes");
-
-                b.HasData(
-                    new
-                    {
-                        Id = 1,
-                        IsActive = true,
-                        Name = "Pagamento direto"
-                    },
-                    new
-                    {
-                        Id = 2,
-                        IsActive = true,
-                        Name = "Pix no crédito"
-                    },
-                    new
-                    {
-                        Id = 3,
-                        IsActive = true,
-                        Name = "Compra convencional"
-                    },
-                    new
-                    {
-                        Id = 4,
-                        IsActive = true,
-                        Name = "Juros de rotativo"
                     });
             });
 

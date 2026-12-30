@@ -1,4 +1,4 @@
-using MonthlyFinance.Contracts.Dtos;
+﻿using MonthlyFinance.Contracts.Dtos;
 using MonthlyFinance.Contracts.Enums;
 using MonthlyFinance.Features.Catalog;
 using MonthlyFinance.Features.Users;
@@ -20,8 +20,6 @@ public class CatalogAdminTests
             _catalog,
             new BillCategoryRequestValidator(),
             new PaymentMethodRequestValidator(),
-            new CardRequestValidator(),
-            new OperationTypeRequestValidator(),
             new BillTemplateRequestValidator());
     }
 
@@ -96,39 +94,6 @@ public class CatalogAdminTests
         var result = await _handler.SetActive<PaymentMethod>(555, new SetActiveRequest(false), CancellationToken.None);
 
         Assert.True(result.IsFailure);
-    }
-
-    [Fact]
-    public async Task Create_card_assigns_next_id_and_blocks_duplicates()
-    {
-        var created = await _handler.CreateCard(new CardRequest("Cartão principal"), CancellationToken.None);
-        var duplicate = await _handler.CreateCard(new CardRequest("Outros"), CancellationToken.None);
-
-        Assert.True(created.IsSuccess);
-        Assert.Equal(2, _catalog.Cards.Max(c => c.Id));
-        Assert.Equal(CatalogMessages.DuplicateName, duplicate.Errors[0].Message);
-    }
-
-    [Fact]
-    public async Task Card_and_operation_type_can_be_renamed_and_deactivated_never_deleted()
-    {
-        var renamed = await _handler.UpdateOperationType(1, new OperationTypeRequest("Pagamento à vista"), CancellationToken.None);
-        await _handler.SetActive<Card>(1, new SetActiveRequest(false), CancellationToken.None);
-
-        Assert.True(renamed.IsSuccess);
-        Assert.Equal("Pagamento à vista", _catalog.OperationTypes[0].Name);
-        Assert.False(_catalog.Cards[0].IsActive);
-        Assert.Single(_catalog.Cards);
-    }
-
-    [Fact]
-    public async Task Empty_names_are_rejected()
-    {
-        var card = await _handler.CreateCard(new CardRequest(" "), CancellationToken.None);
-        var type = await _handler.CreateOperationType(new OperationTypeRequest(""), CancellationToken.None);
-
-        Assert.True(card.IsFailure);
-        Assert.True(type.IsFailure);
     }
 }
 

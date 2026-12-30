@@ -34,30 +34,6 @@ export class AdminCatalogApi {
     return this.changed(this.http.patch<void>(this.url(`payment-methods/${id}/active`), { isActive }));
   }
 
-  createCard(name: string): Observable<void> {
-    return this.changed(this.http.post<void>(this.url('cards'), { name }));
-  }
-
-  updateCard(id: number, name: string): Observable<void> {
-    return this.changed(this.http.put<void>(this.url(`cards/${id}`), { name }));
-  }
-
-  setCardActive(id: number, isActive: boolean): Observable<void> {
-    return this.changed(this.http.patch<void>(this.url(`cards/${id}/active`), { isActive }));
-  }
-
-  createOperationType(name: string): Observable<void> {
-    return this.changed(this.http.post<void>(this.url('operation-types'), { name }));
-  }
-
-  updateOperationType(id: number, name: string): Observable<void> {
-    return this.changed(this.http.put<void>(this.url(`operation-types/${id}`), { name }));
-  }
-
-  setOperationTypeActive(id: number, isActive: boolean): Observable<void> {
-    return this.changed(this.http.patch<void>(this.url(`operation-types/${id}/active`), { isActive }));
-  }
-
   createTemplate(name: string, billCategoryId: number, defaultAmount: number): Observable<void> {
     return this.changed(this.http.post<void>(this.url('bill-templates'), { name, billCategoryId, defaultAmount }));
   }

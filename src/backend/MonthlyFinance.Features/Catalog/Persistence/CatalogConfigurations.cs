@@ -29,32 +29,6 @@ public class PaymentMethodConfiguration : IEntityTypeConfiguration<PaymentMethod
     }
 }
 
-public class CardConfiguration : IEntityTypeConfiguration<Card>
-{
-    public void Configure(EntityTypeBuilder<Card> builder)
-    {
-        builder.ToTable("Cards");
-        builder.HasKey(c => c.Id);
-        builder.Property(c => c.Id).ValueGeneratedNever();
-        builder.Property(c => c.Name).HasMaxLength(100).IsRequired();
-        builder.HasIndex(c => c.Name).IsUnique();
-        builder.HasData(CatalogSeed.Cards);
-    }
-}
-
-public class OperationTypeConfiguration : IEntityTypeConfiguration<OperationType>
-{
-    public void Configure(EntityTypeBuilder<OperationType> builder)
-    {
-        builder.ToTable("OperationTypes");
-        builder.HasKey(t => t.Id);
-        builder.Property(t => t.Id).ValueGeneratedNever();
-        builder.Property(t => t.Name).HasMaxLength(100).IsRequired();
-        builder.HasIndex(t => t.Name).IsUnique();
-        builder.HasData(CatalogSeed.OperationTypes);
-    }
-}
-
 public class BillTemplateConfiguration : IEntityTypeConfiguration<BillTemplate>
 {
     public void Configure(EntityTypeBuilder<BillTemplate> builder)

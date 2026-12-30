@@ -20,22 +20,6 @@ public class PaymentMethodRequestValidator : AbstractValidator<PaymentMethodRequ
     }
 }
 
-public class CardRequestValidator : AbstractValidator<CardRequest>
-{
-    public CardRequestValidator()
-    {
-        RuleFor(r => r.Name).NotEmpty().WithMessage("Informe o nome do cartão.").MaximumLength(100).WithMessage("O nome deve ter até 100 caracteres.");
-    }
-}
-
-public class OperationTypeRequestValidator : AbstractValidator<OperationTypeRequest>
-{
-    public OperationTypeRequestValidator()
-    {
-        RuleFor(r => r.Name).NotEmpty().WithMessage("Informe o nome do tipo de operação.").MaximumLength(100).WithMessage("O nome deve ter até 100 caracteres.");
-    }
-}
-
 public class BillTemplateRequestValidator : AbstractValidator<BillTemplateRequest>
 {
     public BillTemplateRequestValidator()

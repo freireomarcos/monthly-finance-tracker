@@ -23,20 +23,6 @@ public class PaymentMethod : ICatalogItem
     public bool IsActive { get; set; } = true;
 }
 
-public class Card : ICatalogItem
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public bool IsActive { get; set; } = true;
-}
-
-public class OperationType : ICatalogItem
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public bool IsActive { get; set; } = true;
-}
-
 public class BillTemplate : ICatalogItem
 {
     public int Id { get; set; }
