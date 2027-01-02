@@ -13,6 +13,8 @@ import { competenceLabel, today } from '../../core/competence-rules';
 import { formatPercent, variationPercent } from '../../core/comparison-rules';
 import { DueInfo, dueInfo } from '../../core/due-rules';
 import { MonthsApi } from '../../core/months.api';
+import { balanceAfterGoal, goalPercent, goalShortfall, principalPaid, settledPercent, surplusPercent } from '../../core/settlement-rules';
+import { UsersApi } from '../../core/users.api';
 import { Catalog, Income, MonthBill, MonthDetail, MonthSummary, UserBill } from '../../core/models';
 import { BOARD_COLUMNS, ColumnKey, columnOf, statusColor, statusLabel } from '../../core/status-rules';
 import { UserBillsApi } from '../../core/user-bills.api';
@@ -28,6 +30,7 @@ import { ToastService } from '../../shared/toast';
 import { TemplatesDrawer } from '../bills/templates-drawer';
 import { AddBillDrawer } from './add-bill-drawer';
 import { BillPaymentsDrawer } from './bill-payments-drawer';
+import { GoalDrawer } from './goal-drawer';
 import { IncomeDrawer } from './income-drawer';
 import { IncomesDrawer } from './incomes-drawer';
 import { OpenMonthDrawer } from './open-month-drawer';
@@ -78,6 +81,7 @@ const ALL_CATEGORIES = -1;
     TemplatesDrawer,
     AddBillDrawer,
     BillPaymentsDrawer,
+    GoalDrawer,
     IncomeDrawer,
     IncomesDrawer,
     OpenMonthDrawer
@@ -138,30 +142,45 @@ const ALL_CATEGORIES = -1;
         <p-card class="mp-stat">
           <div class="label">Contas do mês</div>
           <div class="value">{{ month.totals.planned | currency: 'BRL' }}</div>
-          <div class="hint">{{ doneCount() }} de {{ expenseCount() }} pagas</div>
+          <div class="hint">{{ doneCount() }} de {{ expenseCount() }} quitadas · {{ donePercent() }}%</div>
         </p-card>
 
-        <p-card class="mp-stat">
+        <p-card class="mp-stat" [pTooltip]="'Previsto no mês: ' + (month.totals.investmentPlanned | currency: 'BRL')">
           <div class="label">Aportes do mês</div>
-          <div class="value">{{ month.totals.investmentPlanned | currency: 'BRL' }}</div>
-          <div class="hint">Aportado {{ month.totals.invested | currency: 'BRL' }}</div>
+          <div class="value">{{ month.totals.invested | currency: 'BRL' }}</div>
+          @if (goal() > 0) {
+            <div class="mp-meter" role="progressbar" aria-label="Meta de aporte" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="goalPct()"><span [style.width.%]="goalPct() > 100 ? 100 : goalPct()"></span></div>
+            <div class="hint">{{ goalPct() }}% da meta de {{ goal() | currency: 'BRL' }}</div>
+          } @else {
+            <div class="hint">Sem meta de aporte</div>
+          }
+          <span class="mp-corner">
+            <button pButton variant="text" severity="secondary" appIconBtn type="button" pTooltip="Definir meta de aporte" aria-label="Definir meta de aporte" (click)="goalOpen.set(true)"><app-icon name="edit" /></button>
+          </span>
         </p-card>
 
-        <p-card [class]="expectedBalance() < 0 ? 'mp-stat result negative' : 'mp-stat result'" pTooltip="Receitas do mês menos as contas e os aportes previstos. Fica negativo quando passam das receitas. Não muda com pagamentos, só se você editar uma receita ou um valor previsto.">
-          <div class="label">Saldo do mês</div>
-          <div class="value">{{ expectedBalance() | currency: 'BRL' }}</div>
-          <div class="hint">Receitas menos contas e aportes</div>
+        <p-card [class]="month.totals.projected < 0 ? 'mp-stat result negative' : 'mp-stat result'" pTooltip="Receitas do mês menos as contas, os aportes previstos e os acréscimos já pagos. Não inclui despesas que não estão cadastradas, então não é dinheiro livre.">
+          <div class="label">Saldo projetado</div>
+          <div class="value">{{ month.totals.projected | currency: 'BRL' }}</div>
+          <div class="hint">
+            @if (shortfall() > 0) {
+              {{ afterGoal() | currency: 'BRL' }} após meta de aporte
+            } @else {
+              Receitas menos contas, aportes e acréscimos
+            }
+          </div>
         </p-card>
       </section>
 
       <section class="mp-progress" aria-label="Andamento dos pagamentos">
         <div class="line">
-          <span><strong>{{ month.totals.paid | currency: 'BRL' }}</strong> pagos de {{ month.totals.planned | currency: 'BRL' }} ({{ paidPercent() }}%)</span>
-          <span>
+          <strong>{{ paidPercent() }}% do valor previsto liquidado</strong>
+          <span class="metrics">
+            <span>Pago <strong class="mp-ok">{{ month.totals.paid | currency: 'BRL' }}</strong></span>
             @if (month.totals.surplus > 0) {
-              Acréscimos pagos <strong>{{ month.totals.surplus | currency: 'BRL' }}</strong> ·
+              <span pTooltip="Valor pago acima do previsto (juros, multa ou reajuste)">Acréscimos <strong class="mp-cost">{{ month.totals.surplus | currency: 'BRL' }}</strong></span>
             }
-            Falta pagar <strong>{{ month.totals.due | currency: 'BRL' }}</strong>
+            <span>Falta pagar <strong>{{ month.totals.due | currency: 'BRL' }}</strong></span>
           </span>
         </div>
         <p-progress-bar [value]="paidPercent()" [showValue]="false" />
@@ -190,22 +209,38 @@ const ALL_CATEGORIES = -1;
               <article class="mp-card" [class.dragging-disabled]="!month.isEditable && column.key === 'paid'" cdkDrag [cdkDragData]="card.bill" [cdkDragDisabled]="!month.isEditable && column.key === 'paid'" tabindex="0" (cdkDragStarted)="dragging = true" (cdkDragEnded)="dragEnded()" (click)="cardClicked(card.bill.id)" (keydown.enter)="openDrawer(card.bill.id, null)">
                 <div class="mp-card-row">
                   <strong [pTooltip]="card.bill.userBillNotes ?? ''">{{ card.bill.name }}</strong>
-                  <span class="amount">{{ card.bill.plannedAmount | currency: 'BRL' }}</span>
+                  <span class="amount" [class.settled]="column.key === 'paid'">{{ (column.key === 'paid' ? card.bill.paidAmount : card.bill.plannedAmount) | currency: 'BRL' }}</span>
                 </div>
                 <div class="mp-card-sub">
                   {{ card.bill.isInvestment ? 'Aporte' + (card.bill.institution ? ' · ' + card.bill.institution : '') : card.bill.billCategoryName }}{{ card.bill.isOneOff ? ' · Avulsa' : '' }}
                   @if (card.variation) {
-                    <span class="mp-var" [class.up]="card.variationUp" [class.down]="!card.variationUp" pTooltip="Em relação ao mês anterior">{{ card.variation }}</span>
-                  }
-                  @if (card.bill.paidAmount > 0 && column.key !== 'paid') {
-                    · pago {{ card.bill.paidAmount | currency: 'BRL' }}
-                    @if (card.bill.balance > 0) {
-                      · falta {{ card.bill.balance | currency: 'BRL' }}
-                    }
+                    <span class="mp-var" [class.up]="card.variationUp" [class.down]="!card.variationUp" pTooltip="Variação do valor previsto em relação ao mês anterior">{{ card.variation }} vs mês anterior</span>
                   }
                 </div>
+                @if (column.key === 'partial') {
+                  <div class="mp-card-row small">
+                    <span class="mp-ok">{{ card.bill.isInvestment ? 'Aportado' : 'Pago' }} <b>{{ card.bill.paidAmount | currency: 'BRL' }}</b></span>
+                    <span class="mp-warn">Falta <b>{{ card.bill.balance | currency: 'BRL' }}</b></span>
+                  </div>
+                  <div class="mp-meter" role="progressbar" aria-label="Percentual quitado" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="settled(card.bill)"><span [style.width.%]="settled(card.bill)"></span></div>
+                  <div class="mp-card-sub">{{ percent(settled(card.bill)) }} quitado</div>
+                } @else if (column.key === 'paid') {
+                  @if (card.bill.surplus > 0) {
+                    <div class="mp-card-row small">
+                      <span>Previsto {{ card.bill.plannedAmount | currency: 'BRL' }}</span>
+                      <span class="mp-cost"><b>+ {{ card.bill.surplus | currency: 'BRL' }}</b> ({{ percent(surplusPct(card.bill)) }})</span>
+                    </div>
+                    <div class="mp-card-sub">Quitado com acréscimo</div>
+                  } @else {
+                    <div class="mp-card-sub mp-ok">{{ card.bill.isInvestment ? '✓ Aportado' : '✓ Quitado integralmente' }}</div>
+                  }
+                }
                 <div class="mp-card-row">
-                  <app-tag [color]="card.tagColor" [text]="card.tagText" />
+                  @if (column.key === 'pending') {
+                    <app-tag [color]="card.tagColor" [text]="card.tagText" />
+                  } @else {
+                    <button class="mp-more" type="button" [attr.aria-expanded]="isExpanded(card.bill.id)" (click)="toggleDetails(card.bill.id); $event.stopPropagation()">{{ isExpanded(card.bill.id) ? 'Ocultar detalhes' : 'Detalhes' }}</button>
+                  }
                   @if (month.isEditable || column.key !== 'paid') {
                     <span class="mp-card-actions">
                       @if (month.isEditable) {
@@ -220,6 +255,19 @@ const ALL_CATEGORIES = -1;
                     </span>
                   }
                 </div>
+                @if (column.key !== 'pending' && isExpanded(card.bill.id)) {
+                  <dl class="mp-details" (click)="$event.stopPropagation()">
+                    <dt>Valor previsto</dt><dd>{{ card.bill.plannedAmount | currency: 'BRL' }}</dd>
+                    <dt>Principal liquidado</dt><dd>{{ principal(card.bill) | currency: 'BRL' }}</dd>
+                    <dt>{{ card.bill.isInvestment ? 'Aportado' : 'Total desembolsado' }}</dt><dd>{{ card.bill.paidAmount | currency: 'BRL' }}</dd>
+                    @if (card.bill.surplus > 0) {
+                      <dt>Acréscimo pago</dt><dd class="mp-cost">{{ card.bill.surplus | currency: 'BRL' }} ({{ percent(surplusPct(card.bill)) }})</dd>
+                    }
+                    @if (card.bill.balance > 0) {
+                      <dt>Saldo pendente</dt><dd>{{ card.bill.balance | currency: 'BRL' }}</dd>
+                    }
+                  </dl>
+                }
               </article>
             } @empty {
               <p class="mp-empty">Nenhuma conta aqui.</p>
@@ -233,6 +281,10 @@ const ALL_CATEGORIES = -1;
       @if (openBill(); as bill) {
         <app-bill-payments-drawer [bill]="bill" [editable]="detail()?.isEditable ?? false" [focus]="billFocus()" [payMode]="payMode()" [incomePlanned]="detail()?.totals?.incomePlanned ?? 0" [paymentMethods]="catalog()?.paymentMethods ?? []" (changed)="reload()" (closed)="closeDrawer()" />
       }
+    }
+
+    @if (goalOpen()) {
+      <app-goal-drawer [goal]="goal()" (saved)="goalSaved($event)" (closed)="goalOpen.set(false)" />
     }
 
     @if (billRemoving(); as removing) {
@@ -268,6 +320,7 @@ export class MonthPage implements OnInit {
   private readonly monthsApi = inject(MonthsApi);
   private readonly userBillsApi = inject(UserBillsApi);
   private readonly catalogApi = inject(CatalogApi);
+  private readonly usersApi = inject(UsersApi);
   private readonly toast = inject(ToastService);
 
   protected dragging = false;
@@ -291,6 +344,10 @@ export class MonthPage implements OnInit {
   protected readonly openMonthOpen = signal(false);
   protected readonly onboardingOpen = signal(false);
 
+  protected readonly goal = signal(0);
+  protected readonly goalOpen = signal(false);
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+
   protected readonly exporting = signal(false);
   protected readonly category = signal<number | null>(null);
   protected readonly search = signal('');
@@ -313,13 +370,14 @@ export class MonthPage implements OnInit {
     return incomes.length === 0 ? 'Nenhuma receita no mês' : incomes.map((income) => income.description).join(', ');
   });
 
-  protected readonly expectedBalance = computed(() => {
-    const totals = this.detail()?.totals;
-    return totals ? totals.incomePlanned - totals.planned - totals.investmentPlanned : 0;
-  });
+  protected readonly goalPct = computed(() => goalPercent(this.detail()?.totals.invested ?? 0, this.goal()) ?? 0);
+  protected readonly shortfall = computed(() => (this.goal() > 0 ? goalShortfall(this.goal(), this.detail()?.totals.investmentPlanned ?? 0) : 0));
+  protected readonly afterGoal = computed(() => balanceAfterGoal(this.detail()?.totals.projected ?? 0, this.goal(), this.detail()?.totals.investmentPlanned ?? 0));
 
   protected readonly expenseCount = computed(() => (this.detail()?.bills ?? []).filter((bill) => !bill.isInvestment).length);
   protected readonly doneCount = computed(() => (this.detail()?.bills ?? []).filter((bill) => !bill.isInvestment && columnOf(bill) === 'paid').length);
+
+  protected readonly donePercent = computed(() => (this.expenseCount() > 0 ? Math.round((this.doneCount() / this.expenseCount()) * 100) : 0));
 
   protected readonly paidPercent = computed(() => {
     const totals = this.detail()?.totals;
@@ -357,7 +415,9 @@ export class MonthPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      this.catalog.set(await firstValueFrom(this.catalogApi.catalog()));
+      const [catalog, goal] = await Promise.all([firstValueFrom(this.catalogApi.catalog()), firstValueFrom(this.usersApi.investmentGoal())]);
+      this.catalog.set(catalog);
+      this.goal.set(goal.monthlyGoal);
       await this.loadMonths();
     } catch (failure) {
       this.error.set(apiErrorMessage(failure, 'Não foi possível carregar o mês.'));
@@ -429,6 +489,40 @@ export class MonthPage implements OnInit {
   protected closeDrawer(): void {
     this.billOpen.set(null);
     this.payMode.set('full');
+  }
+
+  protected goalSaved(value: number): void {
+    this.goal.set(value);
+    this.goalOpen.set(false);
+  }
+
+  protected isExpanded(id: string): boolean {
+    return this.expanded().has(id);
+  }
+
+  protected toggleDetails(id: string): void {
+    const next = new Set(this.expanded());
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+
+    this.expanded.set(next);
+  }
+
+  protected settled(bill: MonthBill): number {
+    return settledPercent(bill.plannedAmount, bill.paidAmount);
+  }
+
+  protected principal(bill: MonthBill): number {
+    return principalPaid(bill.plannedAmount, bill.paidAmount);
+  }
+
+  protected surplusPct(bill: MonthBill): number {
+    return surplusPercent(bill.plannedAmount, bill.paidAmount) ?? 0;
+  }
+
+  protected percent(value: number): string {
+    return formatPercent(value);
   }
 
   protected cardClicked(id: string): void {

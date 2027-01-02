@@ -89,6 +89,10 @@ export interface MonthTotals {
   projected: number;
 }
 
+export interface InvestmentGoal {
+  monthlyGoal: number;
+}
+
 export interface MonthSummary {
   competence: string;
   totals: MonthTotals;

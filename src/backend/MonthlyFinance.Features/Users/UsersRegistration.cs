@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using MonthlyFinance.Contracts.Dtos;
 
 namespace MonthlyFinance.Features.Users;
 
@@ -9,6 +11,7 @@ internal static class UsersRegistration
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<UsersHandler>();
         services.AddScoped<AdminInitialImporter>();
+        services.AddScoped<IValidator<SetInvestmentGoalRequest>, SetInvestmentGoalRequestValidator>();
 
         return services;
     }

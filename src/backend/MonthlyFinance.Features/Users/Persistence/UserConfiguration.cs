@@ -12,6 +12,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(u => u.Id);
         builder.Property(u => u.Email).HasMaxLength(256).IsRequired();
         builder.Property(u => u.Name).HasMaxLength(200).IsRequired();
+        builder.Property(u => u.MonthlyInvestmentGoal).HasPrecision(18, 2);
         builder.HasIndex(u => u.Email).IsUnique();
         builder.HasMany(u => u.Roles).WithOne().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
     }
