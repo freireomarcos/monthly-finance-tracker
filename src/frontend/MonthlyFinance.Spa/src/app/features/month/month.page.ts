@@ -182,7 +182,7 @@ const ALL_CATEGORIES = -1;
       <div class="mp-board" cdkDropListGroup>
         @for (column of columns(); track column.key) {
           <section class="mp-col" cdkDropList [cdkDropListData]="column.key" [cdkDropListSortingDisabled]="true" [attr.data-hint]="column.hint" [attr.aria-label]="column.title" (cdkDropListDropped)="dropped($event, column.key)">
-            <header class="mp-col-head">
+            <header class="mp-col-head" [attr.data-hint]="column.hint">
               <h2>{{ column.title }}</h2>
               <span>{{ column.cards.length }} · {{ column.amountLabel }} {{ column.amount | currency: 'BRL' }}</span>
             </header>
